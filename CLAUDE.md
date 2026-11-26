@@ -172,6 +172,12 @@ en el muro para revelar las 4 restantes (`.testi-more`), cambiando a "Ver menos"
 - ⚠️ Hay **18 pagos cargados a mano sin `mp_payment_id`** (cargas viejas de suscripción MP): cualquier sincronización
   con MP tiene que marcarlos como posibles duplicados.
 - **Botón "Sincronizar con MP": propuesto, no construido.** Diseño y pendientes en `CONTEXTO.md` (2026-11-13 (b)).
+- **Segunda vía y búsqueda (2026-11-26, en el repo, ⏳ SIN deploy):** los avisos `payment` registran el cobro aprobado de
+  una suscripción vinculada a un solo perfil (`registrado_por_pago`); una cuota de suscripción vinculada que llega sin
+  cobro busca en MP los cobros aprobados recientes que falten (`registrado_por_busqueda`); reintento interno corto en las
+  consultas a MP. Nunca da altas ni toca estado, vencimientos, gracia ni acceso. Antes de registrar por estas vías se
+  descarta una carga manual sin `mp_payment_id` del mismo alumno y monto en ±5 días (posible duplicado). Deploy: primero
+  `supabase/migrations/20261126_mp_webhook_log_resultados.sql`, después `process-payment`. Detalle en `app/CLAUDE.md`.
 - ⚠️ En la bitácora y el repo, los casos de pagos se nombran por letra y fecha: sin nombres, mails, ids de suscripción
   ni números de operación.
 

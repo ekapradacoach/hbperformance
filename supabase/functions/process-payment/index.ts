@@ -101,6 +101,19 @@
 //   desde subscription_start → hoy). Una fecha ya cargada no se pisa. Si falla leer o guardar → 500 (MP reintenta).
 //   Log 'Baja desde MP' / 'REVISAR BAJA'. Prueba: node supabase/tests/process-payment-bajas.sim.mjs
 //
+// Cambio 2026-11-26 (cobros que llegaban solo como aviso `payment` o con la cuota todavía sin cobro):
+//   · Avisos `payment` (payment.created / payment.updated): se consulta /v1/payments/{id}. Si está aprobado, trae el id
+//     de suscripción y esa suscripción está en UN solo perfil → se registra (mp_payment_id único, no duplica). Sin altas
+//     ni cambios de estado, vencimientos, gracia ni acceso. Pendiente o en proceso: todavía no (MP vuelve a avisar).
+//   · Cuota de una suscripción vinculada sin cobro (scheduled / payment.status vacío): antes de responder 200 se buscan
+//     en /authorized_payments/search los cobros aprobados recientes de esa suscripción que falten y se registran.
+//   · Consultas a MP de la cuota, la suscripción y el pago: reintento interno corto antes de responder 5xx.
+//   · Antes de registrar por estas dos vías se mira si hay una carga manual sin mp_payment_id del mismo alumno y monto en
+//     ±5 días: si la hay, no se registra (posible duplicado) y queda como cobro_sin_registrar en mp_webhook_log.
+//   · mp_webhook_log: resultados nuevos registrado_por_pago / registrado_por_busqueda
+//     (SQL: supabase/migrations/20261126_mp_webhook_log_resultados.sql, correr ANTES del deploy).
+//   Gracia, corte, altas y la semana de prueba no cambiaron.
+//
 // Secretos: MP_ACCESS_TOKEN, SUPABASE_URL, SERVICE_ROLE_KEY, RESEND_API_KEY, MP_WEBHOOK_SECRET.
 // ============================================================================
 
@@ -116,6 +129,11 @@ const PROGRAMS = ['crossfit', 'hybrid', 'corredores']
 // Datos del aviso en curso para mp_webhook_log, por cliente de Supabase (uno por aviso): así registerMpPayment
 // anota el resultado sin cambiar su firma, y dos avisos simultáneos no se mezclan.
 const WEBHOOK_CTX = new WeakMap<object, any>()
+
+// Reintento interno de las consultas a MP (ms de espera antes de cada reintento).
+const MP_RETRY_DELAYS_MS = [400, 1200]
+// Ventana para buscar cobros aprobados de una suscripción que falten (vía búsqueda de cuotas).
+const MISSING_CHARGE_WINDOW_MS = 10 * 24 * 60 * 60 * 1000
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -172,6 +190,9 @@ async function handleWebhook(req: Request, ctx: any): Promise<Response> {
     let altaPayment: any = null
     // true = este aviso trae un cobro APROBADO que todavía no se registró (no había perfil con esta suscripción).
     let approvedChargePending = false
+    // Cuota sin cobro todavía (scheduled / sin payment.status): si la suscripción está vinculada, se buscan cobros que falten.
+    let invoiceWithoutCharge = false
+    let invoiceDebitDate: string | null = null
 
     if (type.includes('preapproval')) {
       // subscription_preapproval / preapproval → data.id ES la preapproval
@@ -179,15 +200,14 @@ async function handleWebhook(req: Request, ctx: any): Promise<Response> {
       ctx.preapprovalId = preapprovalId
     } else if (type.includes('authorized_payment')) {
       // subscription_authorized_payment → data.id es un authorized_payment (una "cuota"/invoice)
-      const apRes = await fetch(`${MP_API}/authorized_payments/${resourceId}`, {
-        headers: { 'Authorization': `Bearer ${MP_TOKEN}` }
-      })
+      // Reintento interno corto (también ante 404: recién creada, MP puede no encontrarla todavía).
+      const apRes = await mpGet(`/authorized_payments/${resourceId}`, MP_TOKEN)
       // Un error transitorio de MP no puede perder el cobro: se pide reintento. 404 = la cuota no existe, reintentar no sirve.
       if (!apRes.ok && apRes.status !== 404) {
         console.error('No se pudo traer el authorized_payment:', apRes.status, resourceId)
         return json({ ok: false, error: 'No se pudo obtener la cuota' }, 502)
       }
-      const ap = await apRes.json()
+      const ap = apRes.body
       preapprovalId = ap?.preapproval_id ? String(ap.preapproval_id) : null
       if (!preapprovalId) {
         console.log('authorized_payment sin preapproval_id → skip:', JSON.stringify(ap))
@@ -206,6 +226,8 @@ async function handleWebhook(req: Request, ctx: any): Promise<Response> {
       ctx.paymentId = ap?.payment?.id != null ? String(ap.payment.id) : null
       ctx.chargeStatus = chargeStatus
       ctx.invoiceStatus = invoiceStatus
+      invoiceWithoutCharge = !chargeApproved && !chargeFailed
+      invoiceDebitDate = ap?.debit_date ? String(ap.debit_date) : null
 
       // Cobro todavía sin resultado: se pide reintento para volver a mirarlo cuando MP lo resuelva.
       if (!chargeFailed && chargeStatus && ['pending', 'in_process', 'authorized'].includes(chargeStatus)) {
@@ -334,17 +356,18 @@ async function handleWebhook(req: Request, ctx: any): Promise<Response> {
         console.log('payerEmail resuelto:', payerEmail || '(no se pudo resolver → fallback por recencia)')
         // Sigo al flujo normal de abajo (alta inicial que llega como authorized_payment).
       }
+    } else if (type === 'payment') {
+      // Segunda vía de registro (2026-11-26): solo registra cobros de suscripciones ya vinculadas. Nunca da altas.
+      return await handlePaymentNotice(adminClient, String(resourceId), MP_TOKEN, ctx)
     } else {
-      // payment u otros topics → no aplican al alta por suscripción
+      // Otros topics → no aplican al alta por suscripción
       console.log('Evento ignorado:', type, action)
       return json({ ok: true, skipped: `ignored-type:${type}` })
     }
 
     // --- Traer la preapproval y su estado ---
-    const mpResponse = await fetch(`${MP_API}/preapproval/${preapprovalId}`, {
-      headers: { 'Authorization': `Bearer ${MP_TOKEN}`, 'Content-Type': 'application/json' }
-    })
-    const subscription = await mpResponse.json()
+    const mpResponse = await mpGet(`/preapproval/${preapprovalId}`, MP_TOKEN)
+    const subscription = mpResponse.body
     console.log('MP Preapproval:', JSON.stringify(subscription))
 
     if (!mpResponse.ok) {
@@ -431,7 +454,7 @@ async function handleWebhook(req: Request, ctx: any): Promise<Response> {
       // Si esta suscripción ya está vinculada a un perfil, no se busca ningún pending: un pending reciente
       // puede ser de OTRA persona. Si la consulta falla, se responde 500 para que MP reintente.
       const { data: linked, error: linkedErr } = await adminClient
-        .from('profiles').select('id, program, subscription_start').eq('mp_subscription_id', mpSubscriptionId).limit(2)
+        .from('profiles').select('id, program, subscription_start, trial_status').eq('mp_subscription_id', mpSubscriptionId).limit(2)
       if (linkedErr) {
         console.error('No se pudo chequear si la suscripción ya está vinculada:', linkedErr.message)
         return json({ ok: false, error: 'No se pudo verificar la suscripción' }, 500)
@@ -441,6 +464,15 @@ async function handleWebhook(req: Request, ctx: any): Promise<Response> {
         // El perfil pudo aparecer mientras se procesaba este cobro (avisos casi simultáneos). Con dos perfiles no se adivina.
         if (linked.length === 1) {
           if (!(await registerCharge(linked[0], null))) return json({ ok: false, error: 'No se pudo registrar el cobro' }, 500)
+          // Cuota sin cobro: MP pudo cobrar sin asociarlo todavía a la cuota, y no vuelve a avisar. Se busca antes del 200.
+          if (invoiceWithoutCharge) {
+            const found = await registerMissingSubscriptionCharges(adminClient, mpSubscriptionId, linked[0], MP_TOKEN, ctx)
+            if (found.error) return json({ ok: false, error: found.error }, 502)
+            if (found.saved === 0 && invoiceDue(invoiceDebitDate)) {
+              // La cuota ya venció y el cobro todavía no aparece: se pide reintento para volver a mirar.
+              return json({ ok: false, status: 'charge_not_visible_yet' }, 503)
+            }
+          }
         } else {
           logUnregisteredCharge('suscripción vinculada a más de un perfil')
         }
@@ -754,13 +786,20 @@ async function recordWebhookResult(ctx: any, res: Response): Promise<void> {
   try {
     const body: any = await res.clone().json().catch(() => ({}))
     const http = res.status
-    const rawReason = [body?.status, body?.skipped, body?.error, ctx.unregistered].filter(Boolean).join(' | ')
+    // 503 a propósito: el cobro todavía no se puede ver y se le pide a MP que vuelva a avisar. No es una falla.
+    const RETRY_ASKED = ['charge_in_process', 'charge_not_visible_yet', 'payment_subscription_not_linked_yet', 'subscription_not_ready']
+    const retryAsked = http === 503 && RETRY_ASKED.includes(body?.status)
+    const rawReason = [body?.status, body?.skipped, body?.error, ctx.unregistered, retryAsked ? 'reintento pedido' : null].filter(Boolean).join(' | ')
     let result: string
-    if (http >= 500) result = 'error'
-    else if (ctx.paymentSaved) result = ctx.paymentNew === false ? 'ya_estaba' : 'registrado'
+    if (http >= 500 && !retryAsked) result = 'error'
+    else if (ctx.paymentSaved) {
+      if (ctx.paymentNew === false) result = 'ya_estaba'
+      else result = ctx.via === 'pago' ? 'registrado_por_pago' : ctx.via === 'busqueda' ? 'registrado_por_busqueda' : 'registrado'
+    }
     else if (ctx.unregistered) result = 'cobro_sin_registrar'
     // Aviso con cobro que no terminó guardado ni explicado (ni rechazado ni en recycling): a revisar.
-    else if (ctx.paymentId && http < 400 && ctx.chargeStatus !== 'rejected' && ctx.invoiceStatus !== 'recycling') result = 'cobro_sin_registrar'
+    // Los avisos `payment` marcan noChargeCheck: su resultado lo decide handlePaymentNotice.
+    else if (!ctx.noChargeCheck && ctx.paymentId && http < 400 && ctx.chargeStatus !== 'rejected' && ctx.invoiceStatus !== 'recycling') result = 'cobro_sin_registrar'
     else result = 'saltado'
     const reason = (result === 'cobro_sin_registrar' && !ctx.unregistered && ctx.paymentId
       ? 'cobro en estado ' + (ctx.chargeStatus ?? 'desconocido') + (rawReason ? ' | ' + rawReason : '')
@@ -903,18 +942,173 @@ async function fetchPaymentFromAp(ap: any, mpToken: string | undefined): Promise
       console.warn('authorized_payment sin payment.id → no se puede traer el payment de MP')
       return null
     }
-    const res = await fetch(`${MP_API}/v1/payments/${paymentId}`, {
-      headers: { 'Authorization': `Bearer ${mpToken}` }
-    })
+    const res = await mpGet(`/v1/payments/${paymentId}`, mpToken)
     if (!res.ok) {
       console.warn('No se pudo GET /v1/payments/{id}:', res.status)
       return null
     }
-    return await res.json()
+    return res.body
   } catch (err) {
     console.warn('Error trayendo el payment de MP:', err)
     return null
   }
+}
+
+// GET a la API de MP con reintento interno corto ante fallas de red, 5xx, 429 o 404 (recién creado, MP puede
+// todavía no encontrarlo). Nunca tira: { ok, status, body }. status 0 = sin conexión.
+async function mpGet(path: string, mpToken: string | undefined): Promise<{ ok: boolean, status: number, body: any }> {
+  let last = { ok: false, status: 0, body: {} as any }
+  for (let attempt = 0; attempt <= MP_RETRY_DELAYS_MS.length; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, MP_RETRY_DELAYS_MS[attempt - 1]))
+    try {
+      const res = await fetch(`${MP_API}${path}`, { headers: { 'Authorization': `Bearer ${mpToken}`, 'Content-Type': 'application/json' } })
+      const body = await res.json().catch(() => ({}))
+      last = { ok: res.ok, status: res.status, body: body ?? {} }
+      if (res.ok) return last
+      if (!(res.status >= 500 || res.status === 429 || res.status === 404)) return last
+    } catch (err) {
+      last = { ok: false, status: 0, body: { error: (err as Error).message } }
+    }
+  }
+  return last
+}
+
+// Id de suscripción que trae un pago de MP. Los cobros de suscripción lo informan en point_of_interaction; los otros
+// campos son respaldo. ⚠️ Sin confirmar con un aviso real cuál viene: si ninguno, el pago no se puede atribuir.
+function subscriptionIdFromPayment(p: any): string | null {
+  const v = p?.point_of_interaction?.transaction_data?.subscription_id ?? p?.metadata?.preapproval_id ?? p?.metadata?.subscription_id
+  return v ? String(v) : null
+}
+
+// ¿Hay una carga manual sin mp_payment_id del mismo alumno, mismo monto y a ±5 días? (cargas a mano de cobros que el
+// webhook no registró). Si la hay, registrar el cobro de MP lo duplicaría. null = no se pudo saber.
+async function hasManualTwin(adminClient: any, athleteId: string, payment: any): Promise<boolean | null> {
+  const amount = Number(payment?.transaction_amount)
+  if (isNaN(amount)) return false
+  const day = new Date(arDateFromApproved(payment?.date_approved)).getTime()
+  const from = new Date(day - 5 * 86400000).toISOString().slice(0, 10)
+  const to = new Date(day + 5 * 86400000).toISOString().slice(0, 10)
+  const { data, error } = await adminClient
+    .from('payments')
+    .select('id, amount, paid_at, mp_payment_id')
+    .eq('athlete_id', athleteId)
+    .is('mp_payment_id', null)
+    .gte('paid_at', from)
+    .lte('paid_at', to)
+  if (error) return null
+  return (data ?? []).some((r: any) => Number(r.amount) === amount)
+}
+
+// Tipo del cobro registrado por las vías nuevas: el primer cobro de una prueba es alta_nueva; si no, el criterio de siempre.
+async function chargeTypeFor(adminClient: any, prof: any, payment: any): Promise<string> {
+  if (prof?.trial_status === 'in_trial' || prof?.trial_status === 'charge_rejected') return 'alta_nueva'
+  return await mpChargeType(adminClient, prof.id, prof.subscription_start ?? null, payment)
+}
+
+// ¿La cuota ya venció? (sin fecha → no se sabe → false, no se pide reintento)
+function invoiceDue(debitDate: string | null): boolean {
+  if (!debitDate) return false
+  const t = new Date(debitDate).getTime()
+  return !isNaN(t) && t <= Date.now()
+}
+
+// Aviso `payment` (payment.created / payment.updated). Solo registra un cobro APROBADO de una suscripción vinculada a UN
+// perfil. No da altas ni toca estado, vencimientos, gracia ni acceso. Lo que no puede atribuir queda en mp_webhook_log.
+async function handlePaymentNotice(adminClient: any, paymentId: string, mpToken: string | undefined, ctx: any): Promise<Response> {
+  ctx.paymentId = paymentId
+  ctx.noChargeCheck = true
+  const res = await mpGet(`/v1/payments/${encodeURIComponent(paymentId)}`, mpToken)
+  if (!res.ok) {
+    console.error('No se pudo traer el pago del aviso payment:', res.status, paymentId)
+    return json({ ok: false, error: 'No se pudo obtener el pago' }, 502)
+  }
+  const payment = res.body
+  ctx.chargeStatus = payment?.status ? String(payment.status) : null
+  if (payment?.status !== 'approved') {
+    // Pendiente / en proceso: MP vuelve a avisar cuando cambie. Rechazado, devuelto, etc.: no hay nada que registrar.
+    return json({ ok: true, status: 'payment_not_approved' })
+  }
+  const subId = subscriptionIdFromPayment(payment)
+  ctx.preapprovalId = subId
+  if (!subId) return json({ ok: true, status: 'payment_without_subscription' })
+
+  const { data: profs, error } = await adminClient
+    .from('profiles')
+    .select('id, program, subscription_start, trial_status')
+    .eq('mp_subscription_id', subId)
+    .limit(2)
+  if (error) {
+    console.error('Aviso payment: no se pudo leer el perfil de la suscripción:', error.message)
+    return json({ ok: false, error: 'No se pudo leer el perfil' }, 500)
+  }
+  if (!profs || profs.length === 0) {
+    // En un alta, el aviso del pago puede llegar antes de que exista el perfil: si es reciente, se pide reintento.
+    const approvedAt = new Date(payment?.date_approved ?? 0).getTime()
+    if (!isNaN(approvedAt) && Date.now() - approvedAt < 30 * 60 * 1000) {
+      return json({ ok: false, status: 'payment_subscription_not_linked_yet' }, 503)
+    }
+    return json({ ok: true, status: 'payment_subscription_not_linked' })
+  }
+  if (profs.length > 1) {
+    ctx.unregistered = 'suscripción vinculada a más de un perfil'
+    console.error('COBRO SIN REGISTRAR: aviso payment de una suscripción en más de un perfil | preapproval:', subId, '| payment:', paymentId)
+    return json({ ok: true, status: 'payment_subscription_ambiguous' })
+  }
+
+  const prof = profs[0]
+  const already = await adminClient.from('payments').select('id').eq('mp_payment_id', String(payment.id)).limit(1)
+  if (already.error) return json({ ok: false, error: 'No se pudo leer payments' }, 500)
+  if (!already.data || already.data.length === 0) {
+    const twin = await hasManualTwin(adminClient, prof.id, payment)
+    if (twin === null) return json({ ok: false, error: 'No se pudo leer payments' }, 500)
+    if (twin) {
+      ctx.unregistered = 'posible duplicado de una carga manual'
+      console.error('COBRO SIN REGISTRAR: posible duplicado de una carga manual | preapproval:', subId, '| payment:', paymentId)
+      return json({ ok: true, status: 'payment_possible_duplicate' })
+    }
+  }
+  ctx.via = 'pago'
+  const saved = await registerMpPayment(adminClient, prof.id, prof.program ?? null, payment, await chargeTypeFor(adminClient, prof, payment))
+  if (!saved) return json({ ok: false, error: 'No se pudo registrar el cobro' }, 500)
+  return json({ ok: true, status: 'payment_registered' })
+}
+
+// Cuota de una suscripción vinculada que llega sin cobro: busca en MP los cobros aprobados recientes de esa suscripción
+// que no estén en payments y los registra. Devuelve cuántos guardó; error si falló la consulta a MP o la base.
+async function registerMissingSubscriptionCharges(adminClient: any, subId: string, prof: any, mpToken: string | undefined, ctx: any):
+  Promise<{ saved: number, error?: string }> {
+  const search = await mpGet(`/authorized_payments/search?preapproval_id=${encodeURIComponent(subId)}`, mpToken)
+  if (!search.ok && search.status !== 404) return { saved: 0, error: 'No se pudieron buscar las cuotas' }
+  const candidates = (search.body?.results ?? [])
+    .filter((inv: any) => inv?.payment?.id != null && inv?.payment?.status === 'approved')
+  let saved = 0
+  for (const inv of candidates) {
+    const pid = String(inv.payment.id)
+    const already = await adminClient.from('payments').select('id').eq('mp_payment_id', pid).limit(1)
+    if (already.error) return { saved, error: 'No se pudo leer payments' }
+    if (already.data && already.data.length > 0) continue
+    const pr = await mpGet(`/v1/payments/${encodeURIComponent(pid)}`, mpToken)
+    if (!pr.ok) return { saved, error: 'No se pudo obtener el pago' }
+    const payment = pr.body
+    if (payment?.status !== 'approved') continue
+    const approvedAt = new Date(payment?.date_approved ?? 0).getTime()
+    // Solo cobros recientes: los viejos pueden estar cargados a mano sin número de operación.
+    if (isNaN(approvedAt) || Date.now() - approvedAt > MISSING_CHARGE_WINDOW_MS) continue
+    const twin = await hasManualTwin(adminClient, prof.id, payment)
+    if (twin === null) return { saved, error: 'No se pudo leer payments' }
+    if (twin) {
+      ctx.unregistered = 'posible duplicado de una carga manual'
+      ctx.paymentId = pid
+      console.error('COBRO SIN REGISTRAR: posible duplicado de una carga manual (búsqueda) | preapproval:', subId, '| payment:', pid)
+      continue
+    }
+    ctx.via = 'busqueda'
+    if (!(await registerMpPayment(adminClient, prof.id, prof.program ?? null, payment, await chargeTypeFor(adminClient, prof, payment)))) {
+      return { saved, error: 'No se pudo registrar el cobro' }
+    }
+    saved++
+  }
+  return { saved }
 }
 
 // Busca en Auth por mail (la API de admin no filtra por mail). Mismo criterio que update-athlete-email.

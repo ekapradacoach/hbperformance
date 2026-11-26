@@ -712,6 +712,24 @@ despliegan a mano en Supabase):
   loguea. `registerMpPayment` anota el resultado vía `WEBHOOK_CTX` (WeakMap por cliente de Supabase, uno por aviso). Lectura
   solo admin (RLS `get_my_role()='admin'`), escritura solo service_role. SQL: `supabase/migrations/20261113_mp_webhook_log.sql`
   (+ `_ROLLBACK`). Sin vista en el admin: se consulta en el SQL Editor.
+  **Segunda vía por avisos `payment` + búsqueda en cuotas sin cobro (2026-11-26, ⏳ sin deploy):** MP a veces avisa el
+  pago (`payment`) antes de asociarlo a la cuota, y las cuotas llegan `scheduled` sin `payment.status`; antes eso terminaba
+  en `already_provisioned` (o `no-preapproval-in-authorized-payment`) con 200 y el cobro se perdía.
+  · `handlePaymentNotice`: GET `/v1/payments/{id}`; solo `approved`; id de suscripción de `subscriptionIdFromPayment`
+    (`point_of_interaction.transaction_data.subscription_id`, respaldo `metadata` — ⚠️ sin confirmar con un aviso real);
+    perfil único por `mp_subscription_id` → `registerMpPayment`. Sin perfil y pago de hace < 30 min → 503 (en un alta el
+    pago puede llegar antes del perfil); más viejo → 200 saltado. Dos perfiles → `cobro_sin_registrar`. Pendiente o en
+    proceso → 200 sin registrar (MP vuelve a avisar). Falla de MP → 502; de la base → 500.
+  · `registerMissingSubscriptionCharges`: cuota de suscripción vinculada sin cobro → `/authorized_payments/search?preapproval_id`
+    → cobros `approved` de los últimos 10 días que no estén en `payments` → se registran. Si no aparece ninguno y la cuota
+    ya venció (`debit_date`) → 503 para que MP vuelva a avisar. Falla de la búsqueda → 502.
+  · `hasManualTwin`: antes de registrar por estas dos vías, si hay una carga manual sin `mp_payment_id` del mismo alumno,
+    mismo monto, ±5 días → no registra (`cobro_sin_registrar`, motivo "posible duplicado de una carga manual").
+  · Tipo: primer cobro de una prueba (`in_trial` / `charge_rejected`) = `alta_nueva`; si no, `mpChargeType`.
+  · `mpGet`: reintento interno (400 ms y 1200 ms) ante red, 5xx, 429 o 404 en cuota, suscripción y pago.
+  · `mp_webhook_log`: `registrado_por_pago` / `registrado_por_busqueda`; los 503 pedidos a propósito quedan `saltado`
+    ("reintento pedido"). SQL `supabase/migrations/20261126_mp_webhook_log_resultados.sql` (+ `_ROLLBACK`), antes del deploy.
+  · Sin altas ni cambios de estado, vencimientos, gracia, acceso ni prueba. Simulación: `process-payment-pagos.sim.mjs`.
   **Anti-suscripciones-duplicadas (2026-09-11):** en la rama `existingProfile`, si el perfil ya tenía OTRA
   `mp_subscription_id` guardada (distinta a la nueva), se cancela la vieja en MP (`PUT /preapproval/{viejo}
   status:cancelled`) antes de pisarla — try/catch, no bloquea el alta. NO busca por email; solo cubre subs
