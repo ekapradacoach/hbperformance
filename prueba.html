@@ -363,6 +363,22 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     } catch (e) {}
     return out;
   })();
+  // ---- Código de venta de WhatsApp (?ref=V123) ----
+  // El bot de ventas manda el link con ref = V + 3 a 8 dígitos. Se recuerda durante la visita (como los UTMs) y viaja en
+  // el pending; cuando se da el alta queda asociado al alumno (supabase/migrations/20261126_ventas_ref.sql).
+  // Un ref con otro formato se descarta. Sin ref, todo sigue igual.
+  /* HB-REF */
+  var HB_REF_RE = /^V\d{3,8}$/;
+  var HB_REF = (function () {
+    try {
+      var v = new URLSearchParams(location.search).get('ref');
+      v = v ? String(v).trim().toUpperCase() : '';
+      if (HB_REF_RE.test(v)) { sessionStorage.setItem('hb_ref', v); return v; }
+      var s = sessionStorage.getItem('hb_ref');
+      return s && HB_REF_RE.test(s) ? s : null;
+    } catch (e) { return null; }
+  })();
+  /* /HB-REF */
   function pixelBase() { return { content_name: PROGRAM.name + ' (prueba)', content_ids: [programId], content_type: 'product' }; }
 
   var waNumber = WA_DEFAULT;
@@ -502,7 +518,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
       showError('No pudimos iniciar tu prueba. Escribinos por WhatsApp y lo resolvemos.', true);
     }
     try {
-      var body = Object.assign({ program: programId }, formData, HB_UTM);
+      var body = Object.assign({ program: programId }, formData, HB_UTM, HB_REF ? { ref: HB_REF } : {});
       var fn = await sb.functions.invoke('start-trial', { body: body });
       var out = fn && fn.data;
       if ((fn && fn.error) || !out || !out.ok || !out.pending_id || !out.init_point) return fail();

@@ -37,7 +37,11 @@ function table(name) {
       rows.push(value);
       return { data: { id: value.id }, error: null };
     }
-    if (s.op === 'update') { rows.filter(match).forEach(x => Object.assign(x, s.value)); return { data: null, error: null }; }
+    if (s.op === 'update') {
+      // Columna sales_ref todavía no creada (SQL 20261126 sin correr).
+      if (db.noRefColumn && 'sales_ref' in s.value) return { data: null, error: { message: 'column "sales_ref" does not exist' } };
+      rows.filter(match).forEach(x => Object.assign(x, s.value)); return { data: null, error: null };
+    }
     if (s.op === 'delete') { db[name] = rows.filter(x => !match(x)); return { data: null, error: null }; }
     const out = rows.filter(match);
     if (s.head) return { data: null, count: out.length, error: null };
@@ -139,6 +143,28 @@ const cases = [
   { name: 'Límite total: el pending 31 de la hora se rechaza', pendings: Array.from({ length: 30 }, (_, i) => trialPending(`p${i}@example.test`, 5, { id: 'p' + i })), body: form(), expect: { ...isGeneric, trialPendings: 30 } },
   { name: 'Límite total: el reintento de un pending propio pasa igual', pendings: Array.from({ length: 30 }, (_, i) => trialPending(i ? `p${i}@example.test` : 'lucia@example.test', 5, { id: 'p' + i })), body: form(), expect: { ok: true, pendingId: 'p0', trialPendings: 30 } },
 
+  // Código de venta del bot de WhatsApp (ref), 2026-11-26
+  { name: 'Ref válido: queda en el pending de prueba', body: form({ ref: 'V123' }),
+    expect: { ok: true, trialPendings: 1 }, check: d => d.pending_subscriptions[0].sales_ref === 'V123' },
+  { name: 'Ref en minúscula y con espacios: se normaliza', body: form({ ref: ' v4567 ' }),
+    expect: { ok: true, trialPendings: 1 }, check: d => d.pending_subscriptions[0].sales_ref === 'V4567' },
+  ...['V12', 'X123', 'V123456789', 'V12a', "V123'--", ''].map(bad => ({ name: 'Ref con otro formato se descarta y la prueba sigue: ' + JSON.stringify(bad), body: form({ ref: bad }),
+    expect: { ok: true, trialPendings: 1 }, check: d => d.pending_subscriptions[0].sales_ref === undefined })),
+  { name: 'Ref que no es texto se descarta', body: form({ ref: 123 }), expect: { ok: true, trialPendings: 1 }, check: d => d.pending_subscriptions[0].sales_ref === undefined },
+  { name: 'Sin ref: no escribe nada de más', body: form(), expect: { ok: true, trialPendings: 1 }, check: d => !('sales_ref' in d.pending_subscriptions[0]) },
+  { name: 'sales_ref directo en el cuerpo no entra (solo por ref)', body: form({ sales_ref: 'V999' }), expect: { ok: true, trialPendings: 1 }, check: d => d.pending_subscriptions[0].sales_ref === undefined },
+  { name: 'Sin la columna en la base: la prueba sigue igual', noRefColumn: true, body: form({ ref: 'V123' }),
+    expect: { ok: true, link: LINK, trialPendings: 1 }, check: d => d.pending_subscriptions[0].sales_ref === undefined },
+  { name: 'Reintento con ref: lo guarda en el pending reusado', pendings: [trialPending('lucia@example.test', 30)], body: form({ ref: 'V321' }),
+    expect: { ok: true, pendingId: 'previo', trialPendings: 1 }, check: d => d.pending_subscriptions[0].sales_ref === 'V321' },
+  { name: 'Reintento sin ref: conserva el código anterior', pendings: [trialPending('lucia@example.test', 30, { sales_ref: 'V321' })], body: form(),
+    expect: { ok: true, pendingId: 'previo', trialPendings: 1 }, check: d => d.pending_subscriptions[0].sales_ref === 'V321' },
+  { name: 'Doble clic con ref: queda en el pending ganador', raceOnce: true, body: form({ ref: 'V555' }),
+    expect: { ok: true, pendingId: 'ganador', trialPendings: 1 }, check: d => d.pending_subscriptions.find(p => p.id === 'ganador').sales_ref === 'V555' },
+  { name: 'Ref válido no salva a un mail con perfil', profiles: ['lucia@example.test'], body: form({ ref: 'V123' }), expect: { ...isGeneric, trialPendings: 0 } },
+  { name: 'Pending normal del mismo mail: el ref no lo toca', pendings: [trialPending('lucia@example.test', 5, { id: 'normal', is_trial: false })], body: form({ ref: 'V123' }),
+    expect: { ok: true, trialPendings: 1 }, check: d => d.pending_subscriptions.find(p => p.id === 'normal').sales_ref === undefined && d.pending_subscriptions.find(p => p.is_trial).sales_ref === 'V123' },
+
   // Si algo falla, nunca se da por elegible.
   ...[
     ['Falla leer intentos', 'trial_attempts:select'], ['Falla guardar el intento', 'trial_attempts:insert'], ['Falla leer el plan', 'site_config:select'],
@@ -182,7 +208,7 @@ try {
       profiles: (c.profiles || []).map((email, i) => ({ id: 'u' + i, email })),
       site_config: c.config ?? [PLAN],
       authUsers: (c.authUsers || []).map((email, i) => ({ id: 'a' + i, email })),
-      calls: [], fail: c.fail, raceOnce: c.raceOnce,
+      calls: [], fail: c.fail, raceOnce: c.raceOnce, noRefColumn: c.noRefColumn,
     };
     logs = [];
     const r = await send(c, c.ip || IP);

@@ -512,6 +512,39 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     } catch (e) {}
     return out;
   })();
+  // ---- Código de venta de WhatsApp (?ref=V123) ----
+  // El bot de ventas manda el link con ref = V + 3 a 8 dígitos. Se recuerda durante la visita (como los UTMs) y viaja en
+  // el pending; cuando se da el alta queda asociado al alumno (supabase/migrations/20261126_ventas_ref.sql).
+  // Un ref con otro formato se descarta. Sin ref, todo sigue igual.
+  /* HB-REF */
+  var HB_REF_RE = /^V\d{3,8}$/;
+  var HB_REF = (function () {
+    try {
+      var v = new URLSearchParams(location.search).get('ref');
+      v = v ? String(v).trim().toUpperCase() : '';
+      if (HB_REF_RE.test(v)) { sessionStorage.setItem('hb_ref', v); return v; }
+      var s = sessionStorage.getItem('hb_ref');
+      return s && HB_REF_RE.test(s) ? s : null;
+    } catch (e) { return null; }
+  })();
+  /* /HB-REF */
+  // Guarda el pending probando primero con todo (UTMs + código) y sacando lo opcional si falla (por ejemplo, si una
+  // columna todavía no existe en Supabase). Lo opcional nunca bloquea un pago.
+  /* HB-REF-INSERT */
+  async function hbInsertPending(client, row, utm, ref) {
+    var hasUtm = !!utm && Object.keys(utm).length > 0;
+    var tries = [];
+    if (ref) tries.push(Object.assign({}, row, hasUtm ? utm : {}, { sales_ref: ref }));
+    if (hasUtm) tries.push(Object.assign({}, row, utm));
+    tries.push(row);
+    var res;
+    for (var i = 0; i < tries.length; i++) {
+      res = await client.from('pending_subscriptions').insert(tries[i]);
+      if (!res.error) return res;
+    }
+    return res;
+  }
+  /* /HB-REF-INSERT */
   hbTrack('ViewContent', { content_name: 'CrossFit', content_ids: [PAY_PROGRAM], content_type: 'product' });
 
   // ---- Modal de datos previo al pago ----
@@ -585,14 +618,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     btn.disabled = true; btn.textContent = 'Procesando…';
     try {
       var row = { full_name: name, email: email, phone: phone || null, program: PAY_PROGRAM };
-      var res;
-      if (Object.keys(HB_UTM).length) {
-        // Intenta guardar también el origen (UTMs). Si esas columnas todavía no existen en Supabase, reintenta sin ellas.
-        res = await sb.from('pending_subscriptions').insert(Object.assign({}, row, HB_UTM));
-        if (res.error) res = await sb.from('pending_subscriptions').insert(row);
-      } else {
-        res = await sb.from('pending_subscriptions').insert(row);
-      }
+      var res = await hbInsertPending(sb, row, HB_UTM, HB_REF);
       if (res.error) { btn.disabled = false; btn.textContent = 'Continuar al pago →'; payErr('No se pudo continuar: ' + res.error.message); return; }
       hbTrack('Lead', { content_name: 'CrossFit', content_ids: [PAY_PROGRAM] });
 

@@ -1,7 +1,7 @@
 // ============================================================================
 // Edge Function: start-trial   (Fase 2, semana de prueba)
 // ----------------------------------------------------------------------------
-// Recibe el formulario de prueba { full_name, email, phone, program, utm_* }, revisa si el mail es elegible,
+// Recibe el formulario de prueba { full_name, email, phone, program, utm_*, ref? }, revisa si el mail es elegible,
 // crea el pending con is_trial = true y devuelve { ok: true, pending_id, init_point } (checkout del plan de prueba).
 //
 // Elegible = sin perfil y sin cuenta en Auth. Una cuenta sin perfil es alguien que ya pasó por el sistema.
@@ -10,6 +10,9 @@
 //
 // Cualquier otro resultado, también una falla interna, devuelve EXACTAMENTE la misma respuesta (GENERIC), con
 // status 200: nunca dice si el mail existe. El motivo queda en los logs, sin el mail.
+//
+// ref (opcional, 2026-11-26): código de venta del bot de WhatsApp ('V' + 3 a 8 dígitos). Se guarda aparte en
+// pending_subscriptions.sales_ref (20261126_ventas_ref.sql); si no se puede guardar, la prueba sigue igual.
 //
 // Límites: LIMIT_PER_IP intentos por hora por IP (en trial_attempts, con la IP como hash) y LIMIT_GLOBAL pendings
 // de prueba nuevos por hora en total.
@@ -62,8 +65,10 @@ Deno.serve(async (req) => {
       .lt('created_at', new Date(Date.now() - ATTEMPTS_KEEP_MS).toISOString())
 
     // --- Datos ---
-    const form = parseForm(await req.json().catch(() => null))
+    const body = await req.json().catch(() => null)
+    const form = parseForm(body)
     if (!form) return reject('datos')
+    const ref = parseRef(body)
 
     // --- Plan de prueba del programa ---
     const { data: cfg, error: cfgErr } = await admin
@@ -87,7 +92,7 @@ Deno.serve(async (req) => {
     if (existing.error) return reject('pending_lectura', existing.error)
     if (existing.id) {
       if (!(await refreshPending(admin, existing.id, form))) return reject('pending_renovar')
-      return accepted(existing.id, planId)
+      return accepted(existing.id, planId, await saveRef(admin, existing.id, ref))
     }
 
     const { count: created, error: globalErr } = await admin
@@ -98,12 +103,12 @@ Deno.serve(async (req) => {
 
     const { data: inserted, error: insertErr } = await admin
       .from('pending_subscriptions').insert({ ...form, is_trial: true }).select('id').single()
-    if (!insertErr && inserted?.id) return accepted(inserted.id, planId)
+    if (!insertErr && inserted?.id) return accepted(inserted.id, planId, await saveRef(admin, inserted.id, ref))
 
     // Doble clic: otro pedido del mismo mail lo creó recién (índice único) → se reusa ese.
     if (insertErr?.code === '23505') {
       const raced = await findTrialPending(admin, form.email)
-      if (raced.id && await refreshPending(admin, raced.id, form)) return accepted(raced.id, planId)
+      if (raced.id && await refreshPending(admin, raced.id, form)) return accepted(raced.id, planId, await saveRef(admin, raced.id, ref))
     }
     return reject('pending_crear', insertErr)
   } catch (err) {
@@ -117,8 +122,8 @@ function reject(reason: string, detail?: unknown) {
   return json(GENERIC)
 }
 
-function accepted(pendingId: string, planId: string) {
-  console.log('start-trial aceptado')
+function accepted(pendingId: string, planId: string, ref = '') {
+  console.log('start-trial aceptado' + ref)
   return json({ ok: true, pending_id: pendingId, init_point: `${CHECKOUT_BASE}${planId}` })
 }
 
@@ -156,6 +161,27 @@ function parseForm(body: any) {
     if (v) utm[f] = v.slice(0, 100)
   }
   return { full_name, email, phone: phone || null, program, ...utm }
+}
+
+// Código de venta del bot de WhatsApp (ref = 'V' + 3 a 8 dígitos). Otro formato o ausente → null (se ignora).
+function parseRef(body: any): string | null {
+  const v = typeof body?.ref === 'string' ? body.ref.trim().toUpperCase() : ''
+  return /^V[0-9]{3,8}$/.test(v) ? v : null
+}
+
+// Guarda el código en el pending de prueba, aparte del alta del pending: si falla (por ejemplo, la columna
+// sales_ref todavía no existe) solo se loguea y la prueba sigue igual. Sin código no hace nada (no borra uno anterior).
+// Devuelve un texto corto para el log.
+async function saveRef(admin: any, id: string, ref: string | null): Promise<string> {
+  if (!ref) return ''
+  try {
+    const { error } = await admin.from('pending_subscriptions').update({ sales_ref: ref }).eq('id', id).eq('is_trial', true)
+    if (error) { console.error('start-trial: no se guardó el código de venta:', error.message); return ' (código sin guardar)' }
+    return ' (con código)'
+  } catch (err) {
+    console.error('start-trial: no se guardó el código de venta:', (err as Error)?.message ?? err)
+    return ' (código sin guardar)'
+  }
 }
 
 // En site_config el plan puede estar como id o como dirección del checkout.

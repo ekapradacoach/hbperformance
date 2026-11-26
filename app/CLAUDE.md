@@ -566,6 +566,17 @@ contacted_at timestamptz (null = sin contactar) · contact_note text   ← 2026-
 RLS: **INSERT público** (WITH CHECK true → la landing es sin login) + SELECT y UPDATE **solo admin**
 (`get_my_role()='admin'`). El `service_role` de la Edge Function `process-payment` la lee/borra (bypassa RLS).
 La vista **🎯 Leads** del admin (`#view-leads`) la lista para hacer seguimiento.
+sales_ref text (nullable, 'V' + 3 a 8 dígitos, 2026-11-26, `supabase/migrations/20261126_ventas_ref.sql`): código del chat de
+WhatsApp del bot de ventas (`?ref=V123` en el link). Lo carga la landing (o `start-trial` en la prueba). Al borrarse el pending
+(alta en `process-payment`, `confirm-trial` o `trial-admin`, siempre después de crear o reactivar el perfil), el trigger
+`guardar_ref_venta` lo copia a **`sales_refs`** si hay un único perfil de alumno con ese mail; si falla, solo avisa y no frena nada.
+
+### sales_refs   ← (2026-11-26, `supabase/migrations/20261126_ventas_ref.sql`) ventas que vinieron del bot de WhatsApp
+athlete_id (cascade) · ref · program · kind ('alta' | 'prueba') · linked_at · linked_day (día AR). Única por alumno+ref+tipo+día.
+Solo el admin la lee; nadie la escribe desde el navegador (solo el trigger). El bot la consulta con
+**`ventas_por_ref(p_clave, p_desde, p_hasta)`** (SECURITY DEFINER, solo POST): filas { ref, programa, fecha, tipo } con tipo
+alta / prueba / cobro (cada cobro de MP en `payments` de ese alumno desde el día del código, incluido el primero). Rango de hasta
+93 días. La clave se guarda hasheada en `sales_ref_keys` (sin acceso desde afuera).
 
 ### push_subscriptions   ← ✅ (2026-08-13) suscripciones Web Push por dispositivo/navegador (notificaciones al celular)
 id uuid (default gen_random_uuid())

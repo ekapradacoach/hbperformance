@@ -181,6 +181,18 @@ en el muro para revelar las 4 restantes (`.testi-more`), cambiando a "Ver menos"
 - ⚠️ En la bitácora y el repo, los casos de pagos se nombran por letra y fecha: sin nombres, mails, ids de suscripción
   ni números de operación.
 
+## Ventas del bot de WhatsApp — código `ref` (2026-11-26, ⏳ SIN deploy)
+- El bot de ventas (otro repo) manda el link de pago con **`ref=V123`** (V + 3 a 8 dígitos; se pasa a mayúscula, otro formato se
+  descarta). Las 3 landings grupales y `prueba.html` lo leen (bloque `HB-REF`, se recuerda en `sessionStorage.hb_ref` durante la
+  visita) y lo guardan en `pending_subscriptions.sales_ref` (`hbInsertPending`, bloque `HB-REF-INSERT`: si falla con el código
+  reintenta sin él, y después sin UTMs; nunca bloquea un pago). En la prueba lo guarda `start-trial` aparte del alta del pending.
+- Al darse el alta, un trigger en la base lo pasa a `sales_refs`. **No toca `process-payment`.** Detalle en `app/CLAUDE.md`.
+- Consulta del bot: `POST https://frjlafrgdcbomdnentbe.supabase.co/rest/v1/rpc/ventas_por_ref` con headers `apikey` (la clave
+  pública anon de `supabase.js`) y `Content-Type: application/json`, cuerpo `{"p_clave":"…","p_desde":"AAAA-MM-DD","p_hasta":"AAAA-MM-DD"}`.
+  Devuelve solo `ref, programa, fecha, tipo`. La clave del bot NO va en el repo (se crea con el SQL comentado al final de la migración).
+- Pruebas: `supabase/tests/ventas-ref.sql.sim.mjs` (PGlite), `landing-ref.sim.mjs` y `start-trial.sim.mjs`.
+- Deploy: correr `supabase/migrations/20261126_ventas_ref.sql`, crear la clave, después deployar `start-trial`.
+
 ## Cómo trabajar
 1. Leé `CONTEXTO.md` para el estado actual.
 2. Hacé el cambio pedido respetando colores y tipografía salvo indicación contraria.
