@@ -1068,6 +1068,10 @@ No toca la semana de prueba ni el portal. Solo la etapa 0a toca `process-payment
 - **Sin probar:** contra la base real (permisos por defecto de Supabase, PostgREST llamando la función), las páginas en el navegador (no se levantó un servidor local) y un alta real de punta a punta.
 - ✅ **Deployado (Erika, 2026-11-26):** corrió `20261126_ventas_ref.sql`, creó la clave del bot (guardada en la carpeta del bot, no en el repo) y redeployó `start-trial` desde el panel de Supabase con el `index.ts` del repo, verify JWT en OFF. Desde el bot se verificó que `ventas_por_ref` responde con la clave real (0 altas y 0 pruebas hoy) y rechaza una clave incorrecta con "clave inválida". El bot ya agrega `&ref=V###` a los links. Falta verlo con la primera venta real con código.
 
+### 2026-12-01 — 💹 Finanzas: "después de gastos" en la tarjeta del neto (local, sin commit)
+- Pedido de Erika: ver en "Te quedó (neto)" lo que queda al descontar los gastos. Debajo del número va "después de gastos: $X (publicidad $Y · otros $Z)", o "sin gastos cargados en 🧾 Gastos". Es el mismo cálculo que "Resultado del mes" (neto − publicidad − otros); el número grande y su comparación no cambian. Ayuda del "?" actualizada.
+- Solo texto de la tarjeta (fuera del bloque `FIN-CALC`): `finanzas-tablero.sim.mjs` sigue 64 de 64. Probado en local con datos simulados: con gastos, sin gastos y con gastos mayores al neto (muestra el negativo). Captura en escritorio.
+
 ## Mantenimiento / pendientes
 Lo que no bloquea la Fase 2 ni arriesga a los alumnos actuales. Una línea y su prioridad.
 - Baja: copiar los UTM del pending al perfil en el alta (hoy se pierden al borrar el pending): permitiría CAC y ROAS por anuncio. Toca `process-payment`.

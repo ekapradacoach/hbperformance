@@ -6470,8 +6470,11 @@
           'En los pagos automáticos de MP: lo cobrado menos lo que te llegó. Los pagos cargados a mano no tienen comisión, así que este número puede quedar un poco corto.',
           'Normalmente porque cobraste más por MP. Si sube mucho más que lo cobrado, conviene revisar.', 'Cobraste menos por MP, o más por transferencia.'] },
       neto: { label: 'Te quedó (neto)', fmt: 'money', better: 'up',
-        help: ['Lo que realmente te llegó de los cobros del mes.',
-          'Lo cobrado menos la comisión de MP. En los pagos manuales, el monto cargado.',
+        sub: r => (r.publicidad || r.otros)
+          ? `después de gastos: ${finMoney(r.resultado)} (publicidad ${finMoney(r.publicidad)} · otros ${finMoney(r.otros)})`
+          : 'sin gastos cargados en 🧾 Gastos',
+        help: ['Lo que realmente te llegó de los cobros del mes. Abajo, lo que queda después de restar los gastos del mes.',
+          'Lo cobrado menos la comisión de MP. En los pagos manuales, el monto cargado. "Después de gastos" resta además la publicidad y los otros gastos de 🧾 Gastos (es el mismo número que "Resultado del mes").',
           'Bien: entró más plata.', 'Entró menos plata: menos pagos, más baratos o más comisión.'] },
       mrr: { label: 'Ingreso mensual esperado', fmt: 'money', better: 'up',
         sub: (r) => r.sinPrecio ? `${r.sinPrecio} activo${r.sinPrecio === 1 ? '' : 's'} sin precio, no suma${r.sinPrecio === 1 ? '' : 'n'}` : '',
