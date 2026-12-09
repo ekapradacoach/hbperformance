@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1008115118926012');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
+<title>¡Gracias! — 12 semanas en casa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #faf7f2; --navy: #0a1726; --red: #fa5246; --pink: #ffe6e3; --muted: #5b6573; --line: #eadfd6; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--navy); font-family: 'Inter', sans-serif; line-height: 1.6; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px 16px; }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 36px 26px; max-width: 540px; width: 100%; text-align: center; box-shadow: 0 20px 44px rgba(10,23,38,.08); }
+  .icon { width: 64px; height: 64px; border-radius: 50%; background: var(--red); color: #fff; font-size: 2rem; font-weight: 900; display: flex; align-items: center; justify-content: center; margin: 0 auto 18px; }
+  h1 { font-size: clamp(2rem, 7vw, 2.6rem); font-weight: 800; letter-spacing: -1px; line-height: 1.05; margin-bottom: 14px; }
+  p { margin-bottom: 14px; }
+  .muted { color: var(--muted); font-size: .95rem; }
+  .note { background: var(--pink); border-radius: 14px; padding: 14px 16px; text-align: left; font-size: .95rem; margin: 20px 0; }
+  .note b { color: var(--red); }
+  .btn { display: inline-block; background: var(--navy); color: #fff; text-decoration: none; font-weight: 800; border-radius: 999px; padding: 14px 26px; }
+  .pending { display: none; }
+  body.is-pending .ok { display: none; }
+  body.is-pending .pending { display: block; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="icon">✓</div>
+    <div class="ok">
+      <h1>¡Gracias por tu compra!</h1>
+      <p>Te mandamos el plan <b>12 semanas en casa</b> a tu mail, con el link para sumarte al <b>12 Semanas Club</b>.</p>
+      <p class="muted">Puede tardar unos minutos. Si no lo ves, revisá spam y promociones.</p>
+    </div>
+    <div class="pending">
+      <h1>Tu pago está en proceso</h1>
+      <p>Cuando Mercado Pago lo apruebe te llega el plan a tu mail. Si pagaste en efectivo, puede tardar unas horas.</p>
+    </div>
+    <div class="note"><b>⚠️ Para ver los videos:</b> descargá el PDF y abrilo con Adobe Acrobat Reader (gratis en Play Store, App Store y compu).</div>
+    <p class="muted">¿Pasaron 15 minutos y no llegó?</p>
+    <a class="btn" href="https://wa.me/5491159574043?text=Hola!%20Compr%C3%A9%20el%20plan%2012%20semanas%20en%20casa%20y%20no%20me%20lleg%C3%B3%20el%20mail" target="_blank" rel="noopener">Escribinos por WhatsApp</a>
+  </div>
+
+  <script>
+    (function () {
+      var pending = false;
+      try { pending = new URLSearchParams(location.search).get('estado') === 'pendiente'; } catch (e) {}
+      if (pending) { document.body.classList.add('is-pending'); return; }
+      // Purchase con el monto que dejó la landing; dedupe por pestaña (no duplica en un refresh).
+      try {
+        if (typeof fbq !== 'function' || sessionStorage.getItem('ebook_purchase_fired')) return;
+        var params = { currency: 'ARS', content_ids: ['12-semanas'], content_type: 'product' };
+        var raw = localStorage.getItem('ebook_purchase');
+        if (raw) {
+          var p = JSON.parse(raw);
+          if (p && typeof p.value === 'number' && p.value > 0) params.value = p.value;
+          localStorage.removeItem('ebook_purchase');
+        }
+        fbq('track', 'Purchase', params);
+        sessionStorage.setItem('ebook_purchase_fired', '1');
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

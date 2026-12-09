@@ -20,6 +20,7 @@ HB Performance/
 ├── asesoria-erika.html       ← página asesoría Erika Prada ✅
 ├── asesoria-gonza.html       ← página asesoría Gonza Gonda ✅
 ├── pago-exitoso.html         ← ✅ landing de "gracias" post-pago (back-URL de MP)
+├── 12-semanas.html / 12-semanas-gracias.html ← venta del ebook de Eka Prada (ver sección "Ebook")
 ├── logo.jpg                  ← logo original (fondo negro)
 ├── logo.png                  ← lockup completo transparente (usado en footer)
 ├── logo-hb.png / logo-perf.png ← partes del logo para el navbar horizontal
@@ -193,6 +194,15 @@ en el muro para revelar las 4 restantes (`.testi-more`), cambiando a "Ver menos"
 - Pruebas: `supabase/tests/ventas-ref.sql.sim.mjs` (PGlite), `landing-ref.sim.mjs` y `start-trial.sim.mjs`.
 - ✅ **Deployado (Erika, 2026-11-26):** SQL corrido, clave del bot creada (guardada solo en la carpeta del bot, nunca en el repo) y
   `start-trial` redeployado con verify JWT en OFF. El bot ya agrega `&ref=V###` a los links.
+
+## Ebook "12 semanas en casa" — venta única (2026-12-02, ✅ deployado 2026-12-09)
+- Producto de **Eka Prada Coach** (PDF de Canva), **$15.000 ARS**, cobra la cuenta de MP de HB. Landing `12-semanas.html` y back-URL
+  `12-semanas-gracias.html`, con el estilo del ebook (rojo `#fa5246`, azul `#0a1726`, fondo `#faf7f2`), **no** el de HB.
+- Flujo: formulario → `ebook-checkout` (orden en `ebook_orders` + preferencia de Checkout Pro, `external_reference` = id de la orden) →
+  MP → `ebook-webhook` (consulta el pago en MP, marca la orden pagada una vez y manda por Resend el PDF de Storage `ebooks/12-semanas-en-casa.pdf`
+  + el link del grupo). **No toca `process-payment`.** El precio está en la función y en la landing: cambiar los dos.
+- El link del grupo de WhatsApp es el secreto `EBOOK_GROUP_URL`: no va en el repo ni en páginas públicas.
+- Antes de deployar las funciones del ebook, correr `supabase/tests/ebook.sim.mjs`.
 
 ## Cómo trabajar
 1. Leé `CONTEXTO.md` para el estado actual.

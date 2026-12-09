@@ -1072,6 +1072,32 @@ No toca la semana de prueba ni el portal. Solo la etapa 0a toca `process-payment
 - Pedido de Erika: ver en "Te quedó (neto)" lo que queda al descontar los gastos. Debajo del número va "después de gastos: $X (publicidad $Y · otros $Z)", o "sin gastos cargados en 🧾 Gastos". Es el mismo cálculo que "Resultado del mes" (neto − publicidad − otros); el número grande y su comparación no cambian. Ayuda del "?" actualizada.
 - Solo texto de la tarjeta (fuera del bloque `FIN-CALC`): `finanzas-tablero.sim.mjs` sigue 64 de 64. Probado en local con datos simulados: con gastos, sin gastos y con gastos mayores al neto (muestra el negativo). Captura en escritorio.
 
+### 2026-12-02 — Ebook "12 semanas en casa": landing, cobro único con MP y mail automático (local, sin deploy ni commit)
+- **Para qué:** vender el PDF de Eka Prada Coach (Canva) a $15.000 ARS, pago único. Decisiones de Erika: cobra la cuenta de MP de HB y la página vive en hbperformance.fit.
+- **Páginas:** `12-semanas.html` (estilo del ebook, rojo `#fa5246` y azul `#0a1726`, no el de HB): nombre y mail con la misma detección de typos, después Mercado Pago. `12-semanas-gracias.html` (back-URL, noindex) con el aviso de spam y del lector PDF; con `?estado=pendiente` explica el pago en proceso. Imágenes `images/ebook-12s-*.jpg` exportadas del Canva. Pixel: PageView, ViewContent, InitiateCheckout y Purchase con el monto (`localStorage.ebook_purchase`, dedupe por pestaña). UTMs a la orden.
+- **`ebook-checkout`:** crea la orden en `ebook_orders` y una preferencia de Checkout Pro (`external_reference` = id de la orden, `notification_url` = `ebook-webhook`). El precio está en la función y en el texto de la landing: si cambia, cambiar los dos.
+- **`ebook-webhook`:** con el id consulta el pago en MP (no confía en el aviso); si está aprobado, es de una orden, el monto alcanza y es en ARS, marca la orden pagada una sola vez y manda por Resend el mail con el PDF adjunto, el link firmado a Storage por 1 año y el link del grupo. Si el adjunto falla, manda solo el link; si el mail falla, devuelve 500 y MP reintenta. **No toca `process-payment`**, que saltea estos pagos porque no traen suscripción (`payment_without_subscription`).
+- **El link del grupo va como secreto `EBOOK_GROUP_URL`**, no en el repo (es público). Tampoco está en la página de gracias.
+- **Adelanto, no sesiones completas** (pedido de Erika, 2026-12-03): las muestras de Mes 1 y Mes 3 se ven recortadas (`.peek`: título y las dos primeras filas, con fundido). Arreglada la portada, que salía estirada (`img { height: auto }`).
+- **Pruebas:** `supabase/tests/ebook.sim.mjs` 25 de 25 (solo simulación). La landing se vio en el navegador del panel, en ancho de celular; no se probó un pago real.
+- **Para deployar:** 1) correr `supabase/migrations/20261202_ebook_orders.sql` (crea la tabla y el bucket privado `ebooks`); 2) subir el PDF exportado a Storage → `ebooks/12-semanas-en-casa.pdf`; 3) secreto `EBOOK_GROUP_URL`; 4) deployar `ebook-checkout` y `ebook-webhook` con verify JWT en OFF; 5) subir las páginas y las imágenes; 6) compra de prueba real con un monto chico o con la cuenta de Erika y revisar `ebook_orders` y el mail.
+- También en el Canva: recuadro del 12 Semanas Club con el link en la bienvenida (pág. 2), aviso "¿no se abren los videos? → Adobe Acrobat Reader" en "Cómo usar el plan" (pág. 3), duración 40-60 min en portada y bienvenida, y portada de Mes 3 con las sesiones nuevas.
+
+### 2026-12-08 — Ebook: videos renombrados y enlazados en el Canva
+- **Drive:** un primer renombrado automático cruzó nombres; se volvieron todos a su nombre original y **Erika los nombró a mano** con la lista (88 videos, ids sin cambios). Hay 2 variantes con el mismo número: 09 Elevación de talones / a 1 pierna y 68 Skater / c/paso. No hay 61: "Patada lateral en 4 apoyos" no se filmó.
+- **Links corregidos (2026-12-09, guardado en Canva):** se revisaron los 134 ▶ contra los nombres de Erika y se cambiaron 17 en 6 páginas. Todos apuntan a un video de la carpeta. "Talones a 1 pierna" (Mes 2 Sesión 1) usa la variante a 1 pierna. La patada lateral en 4 apoyos (Mes 2 Sesión 3) se dio de baja: en su lugar va "▶ Abducción 4 apoyos +" (video 80), con la nota "Rodilla a 90°, cadera quieta" y las mismas series. "68 Skater c/paso" no tiene ▶ propio (solo se nombra como opción sin salto).
+- **Canva (guardado):** cada ▶ de las sesiones (págs. 7–20) enlaza a su video (`drive.google.com/file/d/<id>/view`). Como Canva acepta un link por cuadro de texto, las superseries se separaron en dos líneas ("Ejercicio A +" / "Ejercicio B"), y lo mismo los finishers.
+- **Entrada en calor (pág. 3):** ahora dice "Hacé 2 vueltas de 10 repeticiones de cada ejercicio" y enlaza al Video 01 (el video muestra 1 vuelta de 3 repeticiones como demostración).
+- **Carpeta de Drive compartida** con el enlace (Erika, 2026-12-09).
+- **Portada:** queda la imagen que ya tenía (Erika probó una foto propia y prefirió la actual).
+
+### 2026-12-09 — Ebook: PDF exportado y venta deployada
+- **PDF:** exportado del Canva (A4, 4,6 MB). Adentro están los links a los 87 videos y el del grupo. No va en el repo: está en el bucket privado `ebooks` como `12-semanas-en-casa.pdf`.
+- **Deploy (Erika, desde el panel):** SQL `20261202_ebook_orders.sql` corrido, PDF subido a Storage, secreto `EBOOK_GROUP_URL` cargado, `ebook-checkout` y `ebook-webhook` deployadas con verify JWT en OFF. Las dos responden. Antes se corrió `ebook.sim.mjs` (25 de 25).
+- **Páginas:** `12-semanas.html`, `12-semanas-gracias.html` y las imágenes `images/ebook-12s-*` subidas con este commit.
+- **Pendiente:** compra de prueba real y revisar `ebook_orders` y el mail.
+- **Si se deploya con la CLI de Supabase:** siempre de a una función y por nombre (sin nombre sube también `process-payment`), y el SQL siempre por el SQL Editor, nunca `db push`.
+
 ## Mantenimiento / pendientes
 Lo que no bloquea la Fase 2 ni arriesga a los alumnos actuales. Una línea y su prioridad.
 - Baja: copiar los UTM del pending al perfil en el alta (hoy se pierden al borrar el pending): permitiría CAC y ROAS por anuncio. Toca `process-payment`.
