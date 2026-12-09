@@ -1456,6 +1456,9 @@
   .leads-alumno { display: inline-block; margin-left: 6px; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(59,190,94,0.15); color: #66d98a; white-space: nowrap; }
   .leads-sub { color: var(--text-secondary); font-size: 0.78rem; }
   .leads-trial { display: inline-block; margin-left: 6px; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(120,140,255,0.15); color: #9fb0ff; white-space: nowrap; }
+  /* Ebook (ventas aparte de HB) */
+  .eb-apart { color: var(--text-secondary); font-size: 0.86rem; line-height: 1.5; margin: 2px 0 14px; }
+  .eb-err { color: #ff7b7b; font-size: 0.8rem; }
   /* Semana de prueba (etapa 7) */
   .met-cards.pr-cards { grid-template-columns: repeat(5, 1fr); }
   @media (max-width: 1100px) { .met-cards.pr-cards { grid-template-columns: repeat(2, 1fr); } }
@@ -1756,6 +1759,7 @@
         <a data-view="gastos"><span class="ico">🧾</span> Gastos</a>
         <a data-view="leads"><span class="ico">🎯</span> Leads<span class="nav-badge hidden" id="leadsTabBadge"></span></a>
         <a data-view="pruebas"><span class="ico">🧪</span> Pruebas<span class="nav-badge hidden" id="pruebasTabBadge"></span></a>
+        <a data-view="ebook"><span class="ico">📘</span> Ebook</a>
         <a data-view="config"><span class="ico">⚙️</span> Configuración</a>
       </nav>
       <div class="sidebar-footer">
@@ -2259,6 +2263,58 @@
       </section>
 
       <!-- =============== VIEW: PRUEBAS (semana de prueba, etapa 7) =============== -->
+      <!-- =============== VIEW: EBOOK (ebook_orders, aparte de los números de HB) =============== -->
+      <section id="view-ebook" class="view">
+        <div class="met-header">
+          <h2 class="section-title">Ebook · 12 semanas en casa</h2>
+          <div class="met-month">
+            <label for="ebPeriod">Período</label>
+            <select id="ebPeriod" class="date-input">
+              <option value="30d">Últimos 30 días</option>
+              <option value="month">Este mes</option>
+              <option value="prev">Mes pasado</option>
+              <option value="all">Todo</option>
+            </select>
+          </div>
+        </div>
+        <div class="eb-apart">Va aparte de HB: estas ventas no suman en Finanzas, Pagos ni Métricas.</div>
+        <div class="leads-warn" id="ebWarn" style="display:none;"></div>
+
+        <div class="met-cards pr-cards">
+          <div class="card"><div class="card-label"><span>📘</span> Ventas</div><div class="card-value" id="ebSold">—</div><div class="card-sub">Pagos aprobados</div></div>
+          <div class="card"><div class="card-label"><span>💵</span> Recaudado</div><div class="card-value" id="ebTotal">—</div><div class="card-sub">Bruto, antes de la comisión de MP</div></div>
+          <div class="card"><div class="card-label"><span>⏸️</span> Sin pagar</div><div class="card-value" id="ebPending">—</div><div class="card-sub">Completaron el formulario y no pagaron</div></div>
+          <div class="card"><div class="card-label"><span>📈</span> Conversión</div><div class="card-value" id="ebRate">—</div><div class="card-sub">Ventas / formularios completados</div></div>
+          <div class="card"><div class="card-label"><span>✉️</span> Mails con problema</div><div class="card-value" id="ebMailErr">—</div><div class="card-sub">Pagaron y el mail no salió</div></div>
+        </div>
+
+        <div class="met-section-title">📣 Por origen</div>
+        <div class="table-wrap">
+          <table class="al-table met-table">
+            <thead><tr><th>Origen</th><th>Formularios</th><th>Ventas</th><th>Conversión</th><th>Recaudado</th></tr></thead>
+            <tbody id="ebOriginBody"><tr><td class="loading-row" colspan="5">Cargando…</td></tr></tbody>
+          </table>
+        </div>
+
+        <div class="met-section-title">🧾 Órdenes</div>
+        <div class="rank-controls">
+          <label>Estado
+            <select id="ebStatus">
+              <option value="all">Todas</option>
+              <option value="paid">Pagadas</option>
+              <option value="pending">Sin pagar</option>
+            </select>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table class="al-table met-table">
+            <thead><tr><th>Fecha</th><th>Nombre</th><th>Mail</th><th>Estado</th><th>Mail del PDF</th><th>Origen</th></tr></thead>
+            <tbody id="ebBody"><tr><td class="loading-row" colspan="6">Cargando…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="met-note">Cada fila es alguien que completó el formulario de 12-semanas.html. "Sin pagar" puede ser un pago en proceso o alguien que no terminó. El origen sale de los UTM del link del anuncio.</div>
+      </section>
+
       <section id="view-pruebas" class="view">
         <div class="met-header">
           <h2 class="section-title">Semana de prueba</h2>
@@ -3065,7 +3121,7 @@
     // ============================================================
     // Navegación entre vistas (SPA)
     // ============================================================
-    const VIEW_TITLES = { dashboard: 'Dashboard', planificacion: 'Planificación', alumnos: 'Alumnos', mensajes: 'Mensajes', metricas: 'Métricas', finanzas: 'Finanzas', pagos: 'Pagos', gastos: 'Gastos', leads: 'Leads', pruebas: 'Semana de prueba', config: 'Configuración' };
+    const VIEW_TITLES = { dashboard: 'Dashboard', planificacion: 'Planificación', alumnos: 'Alumnos', mensajes: 'Mensajes', metricas: 'Métricas', finanzas: 'Finanzas', pagos: 'Pagos', gastos: 'Gastos', leads: 'Leads', pruebas: 'Semana de prueba', ebook: 'Ebook', config: 'Configuración' };
     function showView(name) {
       // Al salir de Mensajes, cerrar la suscripción realtime abierta
       if (name !== 'mensajes') unsubscribeRealtime();
@@ -3083,6 +3139,7 @@
       if (name === 'gastos') loadGastos();
       if (name === 'leads') loadLeads();
       if (name === 'pruebas') loadPruebas();
+      if (name === 'ebook') loadEbook();
       if (name === 'config') loadConfig();
       closeSidebar();
     }
@@ -6896,6 +6953,100 @@
       const parts = [r.utm_medium, r.utm_campaign].filter(v => v && String(v).trim());
       return parts.length ? esc(parts.join(' / ')) : '<span class="leads-sub">directo</span>';
     }
+
+    // ============================================================
+    // Ebook — ventas de "12 semanas en casa" (ebook_orders). Aparte de HB: no se mezcla con payments.
+    // ============================================================
+    let ebRows = null;
+    const ebMoney = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-AR');
+    const ebPct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+    function ebOrigin(r) {
+      const parts = [r.utm_source, r.utm_campaign, r.utm_content].filter(v => v && String(v).trim());
+      return parts.length ? parts.join(' / ') : 'directo';
+    }
+    function ebInPeriod(r, period) {
+      const d = new Date(r.created_at), now = new Date();
+      if (period === 'all') return true;
+      if (period === '30d') return now - d <= 30 * 864e5;
+      const m = new Date(now.getFullYear(), now.getMonth() - (period === 'prev' ? 1 : 0), 1);
+      return d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth();
+    }
+    async function loadEbook() {
+      const warn = document.getElementById('ebWarn');
+      const { data, error } = await sb.from('ebook_orders')
+        .select('id, created_at, full_name, email, amount, status, paid_at, email_sent_at, email_error, utm_source, utm_medium, utm_campaign, utm_content')
+        .order('created_at', { ascending: false });
+      if (error) {
+        ebRows = null;
+        warn.textContent = 'No se pudieron cargar las ventas del ebook: ' + error.message;
+        warn.style.display = 'block';
+        document.getElementById('ebBody').innerHTML = '<tr><td class="empty-row" colspan="6">—</td></tr>';
+        document.getElementById('ebOriginBody').innerHTML = '<tr><td class="empty-row" colspan="5">—</td></tr>';
+        return;
+      }
+      warn.style.display = 'none';
+      ebRows = data || [];
+      renderEbook();
+    }
+    function renderEbook() {
+      if (!ebRows) return;
+      const period = document.getElementById('ebPeriod').value;
+      const status = document.getElementById('ebStatus').value;
+      const rows = ebRows.filter(r => ebInPeriod(r, period));
+      const paid = rows.filter(r => r.status === 'paid');
+      const pending = rows.filter(r => r.status !== 'paid');
+      const mailErr = paid.filter(r => !r.email_sent_at);
+      document.getElementById('ebSold').textContent = String(paid.length);
+      document.getElementById('ebTotal').textContent = ebMoney(paid.reduce((t, r) => t + Number(r.amount || 0), 0));
+      document.getElementById('ebPending').textContent = String(pending.length);
+      document.getElementById('ebRate').textContent = ebPct(paid.length, rows.length);
+      const errEl = document.getElementById('ebMailErr');
+      errEl.textContent = String(mailErr.length);
+      errEl.style.color = mailErr.length ? '#ff7b7b' : '';
+
+      // Por origen
+      const groups = new Map();
+      rows.forEach(r => {
+        const k = ebOrigin(r);
+        const g = groups.get(k) || { forms: 0, sold: 0, total: 0 };
+        g.forms++;
+        if (r.status === 'paid') { g.sold++; g.total += Number(r.amount || 0); }
+        groups.set(k, g);
+      });
+      const og = [...groups.entries()].sort((a, b) => b[1].sold - a[1].sold || b[1].forms - a[1].forms);
+      document.getElementById('ebOriginBody').innerHTML = og.length
+        ? og.map(([k, g]) => `<tr><td>${k === 'directo' ? '<span class="leads-sub">directo</span>' : esc(k)}</td><td>${g.forms}</td><td>${g.sold}</td><td>${ebPct(g.sold, g.forms)}</td><td>${ebMoney(g.total)}</td></tr>`).join('')
+        : '<tr><td class="empty-row" colspan="5">No hay órdenes en este período.</td></tr>';
+
+      // Órdenes
+      let list = rows;
+      if (status === 'paid') list = paid;
+      if (status === 'pending') list = pending;
+      document.getElementById('ebBody').innerHTML = list.length
+        ? list.map(r => {
+            const st = r.status === 'paid'
+              ? '<span class="tr-badge tr-converted">Pagada</span>'
+              : '<span class="tr-badge tr-cancelled">Sin pagar</span>';
+            let mail = '<span class="leads-sub">—</span>';
+            if (r.status === 'paid') {
+              mail = r.email_sent_at
+                ? `✅ <span class="leads-sub">${fmtDate(r.email_sent_at)}</span>`
+                : `<span class="eb-err" title="${esc(r.email_error || '')}">⚠️ No salió${r.email_error ? ': ' + esc(String(r.email_error).slice(0, 80)) : ''}</span>`;
+            }
+            const o = ebOrigin(r);
+            return `<tr>
+              <td>${fmtDate(r.created_at)}</td>
+              <td>${esc(r.full_name || '—')}</td>
+              <td>${esc(r.email || '—')}</td>
+              <td>${st}</td>
+              <td>${mail}</td>
+              <td>${o === 'directo' ? '<span class="leads-sub">directo</span>' : esc(o)}</td>
+            </tr>`;
+          }).join('')
+        : `<tr><td class="empty-row" colspan="6">${ebRows.length ? 'No hay órdenes que coincidan.' : 'Todavía no hay órdenes.'}</td></tr>`;
+    }
+    document.getElementById('ebPeriod').addEventListener('change', renderEbook);
+    document.getElementById('ebStatus').addEventListener('change', renderEbook);
 
     async function loadLeads() {
       const body = document.getElementById('leadsBody');

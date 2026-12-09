@@ -571,6 +571,12 @@ WhatsApp del bot de ventas (`?ref=V123` en el link). Lo carga la landing (o `sta
 (alta en `process-payment`, `confirm-trial` o `trial-admin`, siempre después de crear o reactivar el perfil), el trigger
 `guardar_ref_venta` lo copia a **`sales_refs`** si hay un único perfil de alumno con ese mail; si falla, solo avisa y no frena nada.
 
+### ebook_orders   ← (2026-12-02, `supabase/migrations/20261202_ebook_orders.sql`) ventas del ebook "12 semanas en casa"
+Una fila por formulario de `12-semanas.html` (`ebook-checkout` la crea `pending`, `ebook-webhook` la pasa a `paid` y manda el mail).
+RLS: solo admin lee; las funciones usan la clave de servicio. La vista **📘 Ebook** del admin (`#view-ebook`, 2026-12-09) muestra
+ventas, recaudado, sin pagar, conversión, mails con problema, ventas por origen (UTM) y la lista de órdenes, por período.
+⚠️ **Va aparte de HB:** no suma en Finanzas, Pagos ni Métricas (no se mezcla con `payments`).
+
 ### sales_refs   ← (2026-11-26, `supabase/migrations/20261126_ventas_ref.sql`) ventas que vinieron del bot de WhatsApp
 athlete_id (cascade) · ref · program · kind ('alta' | 'prueba') · linked_at · linked_day (día AR). Única por alumno+ref+tipo+día.
 Solo el admin la lee; nadie la escribe desde el navegador (solo el trigger). El bot la consulta con

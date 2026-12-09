@@ -1096,6 +1096,8 @@ No toca la semana de prueba ni el portal. Solo la etapa 0a toca `process-payment
 - **Deploy (Erika, desde el panel):** SQL `20261202_ebook_orders.sql` corrido, PDF subido a Storage, secreto `EBOOK_GROUP_URL` cargado, `ebook-checkout` y `ebook-webhook` deployadas con verify JWT en OFF. Las dos responden. Antes se corrió `ebook.sim.mjs` (25 de 25).
 - **Páginas:** `12-semanas.html`, `12-semanas-gracias.html` y las imágenes `images/ebook-12s-*` subidas con este commit.
 - **Pendiente:** compra de prueba real y revisar `ebook_orders` y el mail.
+- **FAQ de alimentación** (pedido de Erika): ya no sugiere que las asesorías la incluyen; dice que el plan no trae pautas y recomienda un nutricionista.
+- **Pestaña 📘 Ebook en el admin** (pedido de Erika: aparte de los números de HB). Lee `ebook_orders`: ventas, recaudado (bruto), sin pagar, conversión, mails que no salieron (con el error), ventas por origen UTM y la lista de órdenes; período 30 días / este mes / mes pasado / todo. No suma en Finanzas, Pagos ni Métricas. Probada con una simulación de órdenes; no se vio en el navegador porque el admin pide la sesión de Erika.
 - **Si se deploya con la CLI de Supabase:** siempre de a una función y por nombre (sin nombre sube también `process-payment`), y el SQL siempre por el SQL Editor, nunca `db push`.
 
 ## Mantenimiento / pendientes
