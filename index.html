@@ -395,9 +395,29 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
   .program-card h3 { font-size: 1.7rem; margin-bottom: 12px; }
   .program-card p { color: var(--text-secondary); font-size: 0.98rem; margin-bottom: 22px; flex: 1; }
 
+  /* HBrox: cuenta regresiva de la preventa (28/12/2026 al 2/1/2027) */
+  .cd-title { font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.6px; margin: -8px 0 8px; }
+  .program-card .card-cover-wrap { position: relative; }
+  .soon-pill {
+    position: absolute; top: 14px; left: 14px;
+    background: var(--accent); color: #0A0A0A;
+    font-size: 0.78rem; font-weight: 800; letter-spacing: 0.3px;
+    padding: 6px 12px; border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+  }
+  .countdown { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: -6px 0 20px; }
+  .cd-box {
+    background: #0D0D0D; border: 1px solid rgba(245,168,0,0.35); border-radius: 8px;
+    padding: 10px 4px 8px; text-align: center;
+  }
+  .cd-num { display: block; font-size: 1.5rem; font-weight: 800; letter-spacing: -1px; color: var(--accent); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .cd-lbl { display: block; font-size: 0.72rem; color: var(--text-secondary); margin-top: 2px; }
+
   /* Mobile: cards más compactas */
   @media (max-width: 768px) {
     .cards-grid { gap: 20px; }
+    .countdown { margin: -2px 0 16px; }
+    .cd-num { font-size: 1.3rem; }
     .program-card .card-cover { aspect-ratio: auto; height: 200px; }
     .program-card .card-body { padding: 18px 20px; }
     .program-card h3 { font-size: 1.5rem; margin-bottom: 8px; }
@@ -622,12 +642,24 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
         <div class="divider"></div>
       </div>
       <div class="cards-grid">
-        <article class="program-card fade-in">
-          <img class="card-cover" src="images/card-crossfit.png" alt="CrossFit Program">
+        <!-- HBrox (reemplaza a CrossFit, 2026-12-18): preventa del 28/12/2026 al 2/1/2027. Cuenta regresiva al inicio
+             de la preventa y, durante la preventa, a su cierre. Pendiente: página de info y plan de MP. -->
+        <article class="program-card fade-in" id="hyroxCard">
+          <div class="card-cover-wrap">
+            <img class="card-cover" src="images/card-hbrox.jpg" alt="HBrox: dos atletas en estocada con sandbag">
+            <span class="soon-pill" id="hyroxPill">Preventa del 28/12 al 2/1</span>
+          </div>
           <div class="card-body">
-            <h3>Crossfit</h3>
-            <p>Potencia, técnica y comunidad. Clases programadas con metodología científica.</p>
-            <a href="crossfit.html" class="btn-link">Ver programa →</a>
+            <h3>HBrox</h3>
+            <p>Entrená para la carrera fitness: running y estaciones funcionales, con fuerza y resistencia para llegar entero al final.</p>
+            <div class="cd-title" id="hyroxCdTitle">Faltan para la preventa</div>
+            <div class="countdown" id="hyroxCountdown" aria-labelledby="hyroxCdTitle">
+              <div class="cd-box"><span class="cd-num" data-cd="d">--</span><span class="cd-lbl">días</span></div>
+              <div class="cd-box"><span class="cd-num" data-cd="h">--</span><span class="cd-lbl">horas</span></div>
+              <div class="cd-box"><span class="cd-num" data-cd="m">--</span><span class="cd-lbl">min</span></div>
+              <div class="cd-box"><span class="cd-num" data-cd="s">--</span><span class="cd-lbl">seg</span></div>
+            </div>
+            <a href="https://wa.me/5491159574043?text=Hola!%20Quiero%20info%20de%20la%20preventa%20de%20HBrox" target="_blank" rel="noopener" class="btn-link" id="hyroxCta">Quiero que me avisen →</a>
           </div>
         </article>
         <article class="program-card fade-in">
@@ -821,6 +853,51 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
       toggle.textContent = expanded ? 'Ver menos' : 'Ver más';
       toggle.setAttribute('aria-expanded', String(expanded));
     });
+  })();
+
+  // ---------- HBrox: preventa del 28/12/2026 00:00 al 2/1/2027 23:59 (hora de Argentina) ----------
+  // Antes: cuenta regresiva al inicio de la preventa. Durante: cuenta regresiva al cierre. Después: sin cuenta.
+  (function () {
+    var box = document.getElementById('hyroxCountdown');
+    if (!box) return;
+    var PRESALE_START = Date.parse('2026-12-28T00:00:00-03:00');
+    var PRESALE_END = Date.parse('2027-01-03T00:00:00-03:00');   // termina al final del 2/1
+    var pill = document.getElementById('hyroxPill');
+    var title = document.getElementById('hyroxCdTitle');
+    var cta = document.getElementById('hyroxCta');
+    var els = {};
+    ['d', 'h', 'm', 's'].forEach(function (k) { els[k] = box.querySelector('[data-cd="' + k + '"]'); });
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    var timer = null;
+    function tick() {
+      var now = Date.now();
+      var target;
+      if (now < PRESALE_START) {
+        target = PRESALE_START;
+        if (title) title.textContent = 'Faltan para la preventa';
+      } else if (now < PRESALE_END) {
+        target = PRESALE_END;
+        if (pill) pill.textContent = 'Preventa abierta hasta el 2/1';
+        if (title) title.textContent = 'La preventa termina en';
+        if (cta) cta.textContent = 'Quiero la preventa →';
+      } else {
+        // Terminó la preventa: sin cuenta regresiva hasta que exista la página del programa
+        box.style.display = 'none';
+        if (title) title.style.display = 'none';
+        if (pill) pill.textContent = '¡Ya disponible!';
+        if (cta) cta.textContent = 'Consultanos por WhatsApp →';
+        if (timer) clearInterval(timer);
+        return;
+      }
+      var left = target - now;
+      var s = Math.floor(left / 1000);
+      els.d.textContent = Math.floor(s / 86400);
+      els.h.textContent = pad(Math.floor(s % 86400 / 3600));
+      els.m.textContent = pad(Math.floor(s % 3600 / 60));
+      els.s.textContent = pad(s % 60);
+    }
+    tick();
+    timer = setInterval(tick, 1000);
   })();
 </script>
 
