@@ -22,8 +22,8 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
 <!-- End Meta Pixel Code -->
 <link rel="icon" type="image/png" href="/logo.png">
 <link rel="apple-touch-icon" href="/logo.png">
-<title>CrossFit Program — HB Performance</title>
-<meta name="description" content="Programa de CrossFit avanzado: 5 días por semana con periodización de carga y descarga. Planificación diaria en WodUp.">
+<title>HBrox — HB Performance</title>
+<meta name="description" content="HBrox: programa de 5 días para carreras híbridas. Fuerza, potencia y resistencia, con planificación en tu portal y chat con los entrenadores.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@1,400;1,600;1,700&display=swap" rel="stylesheet">
@@ -284,6 +284,41 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     .nav-links li { width: 100%; text-align: center; }
     .nav-links a { display: block; padding: 18px 0; border-top: 1px solid rgba(255,255,255,0.05); }
   }
+  .soon-sec { text-align: center; padding: 56px 0 72px; }
+  .soon-title { font-weight: 700; font-size: 1.2rem; margin-bottom: 20px; }
+  .soon-count { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; max-width: 520px; margin: 0 auto 32px; }
+  .soon-count div { background: var(--bg-alt); border: 1px solid rgba(245,168,0,0.35); border-radius: 10px; padding: 18px 4px 14px; }
+  .soon-count b { display: block; color: var(--accent); font-size: 2.2rem; font-weight: 800; letter-spacing: -1px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .soon-count span { color: var(--text-secondary); font-size: 0.82rem; }
+  @media (max-width: 480px) { .soon-count { gap: 8px; } .soon-count b { font-size: 1.7rem; } }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 26px; }
+  .facts div { background: var(--bg-alt); border-radius: 8px; padding: 16px 10px; text-align: center; }
+  .facts b { display: block; color: var(--accent); font-weight: 800; font-size: 1.2rem; letter-spacing: -0.5px; }
+  .facts span { display: block; color: var(--text-secondary); font-size: 0.85rem; margin-top: 4px; }
+  .feature-list li b { color: var(--text); }
+  .prog-media.media-3 { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .prog-media.media-3 img:first-child { grid-column: 1 / -1; }
+  .hb-extra { margin-top: 72px; }
+  .hb-extra h2 { font-size: 1.8rem; margin-bottom: 16px; }
+  .coaches { display: grid; grid-template-columns: 1.1fr 1fr; gap: 36px; align-items: center; }
+  .coaches img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; display: block; }
+  .coaches p { color: var(--text-secondary); margin-bottom: 12px; }
+  .hb-extra .races-h { margin-top: 56px; }
+  .races { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .races div { background: var(--bg-alt); border-left: 3px solid var(--accent); border-radius: 8px; padding: 18px 20px; }
+  .races b { display: block; color: var(--accent); font-size: 1.15rem; font-weight: 800; }
+  .races span { color: var(--text-secondary); }
+  .races-note { color: var(--text-secondary); font-size: 0.82rem; margin-top: 12px; }
+  @media (max-width: 768px) { .coaches { grid-template-columns: 1fr; gap: 20px; } .races { grid-template-columns: 1fr; } }
+  .faq { margin-top: 64px; max-width: 820px; }
+  .faq h2 { font-size: 1.8rem; margin-bottom: 18px; }
+  .faq details { border-bottom: 1px solid #2A2A2A; }
+  .faq summary { cursor: pointer; padding: 16px 0; font-weight: 700; }
+  .faq details p { color: var(--text-secondary); padding: 0 0 18px; }
+  @media (max-width: 480px) { .facts { gap: 8px; } .facts div { padding: 14px 6px; } .facts b { font-size: 1rem; } .facts span { font-size: 0.76rem; } }
+  /* Preventa HBrox */
+  .presale-tag { display: inline-block; background: var(--accent); color: #0A0A0A; font-weight: 800; font-size: 0.85rem; padding: 5px 12px; border-radius: 999px; margin-bottom: 10px; }
+  .pay-presale { display: none; background: rgba(245,168,0,0.08); border: 1px solid rgba(245,168,0,0.4); border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; font-size: 0.9rem; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -316,41 +351,65 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     <div class="container">
       <a href="index.html#programas" class="back-link">← Volver a programas</a>
       <div>
-        <span class="badge">• Programa · Nivel avanzado</span>
-        <h1>CrossFit <span class="accent">Program</span></h1>
-        <p class="subhead">5 días. Carga progresiva. Sin excusas.</p>
+        <span class="badge" id="progBadge">• Próximamente</span>
+        <h1>HB<span class="accent">rox</span></h1>
+        <p class="subhead">Fuerza, potencia y resistencia para carreras híbridas.</p>
+        <a href="#precio" class="btn btn-filled" id="heroCta" style="display:none;margin-top:24px;">Preventa: 50% off →</a>
       </div>
     </div>
   </section>
 
   <!-- ============ CONTENIDO ============ -->
-  <section class="prog-main">
+  <!-- Hasta que abre la preventa (28/12): solo la cuenta regresiva, sin contenido ni precio -->
+  <section class="soon-sec" id="soonSec">
+    <div class="container">
+      <p class="soon-title">La preventa abre en</p>
+      <div class="soon-count" id="soonCount">
+        <div><b data-cd="d">--</b><span>días</span></div>
+        <div><b data-cd="h">--</b><span>horas</span></div>
+        <div><b data-cd="m">--</b><span>min</span></div>
+        <div><b data-cd="s">--</b><span>seg</span></div>
+      </div>
+      <a class="btn btn-filled" id="soonCta" target="_blank" rel="noopener" href="https://wa.me/5491159574043?text=Hola!%20%F0%9F%94%A5%20Quiero%20que%20me%20avisen%20de%20HBrox%20%F0%9F%92%AA">Quiero que me avisen</a>
+    </div>
+  </section>
+
+  <section class="prog-main" id="progMain" style="display:none;">
     <div class="container prog-layout">
 
       <!-- Columna izquierda: imágenes -->
-      <div class="prog-media fade-in">
-        <img src="images/cross-1.jpg" alt="Entrenamiento CrossFit" style="object-position: top center;">
-        <img src="images/cross-2.jpg" alt="Entrenamiento CrossFit" style="object-position: center center;">
+      <div class="prog-media media-3 fade-in">
+        <img src="images/hbrox-trineo.jpg" alt="Empuje de trineo con carga">
+        <img src="images/hbrox-remo.jpg" alt="Trabajo en remo ergómetro">
+        <img src="images/hbrox-1.jpg" alt="Estocadas con corebag al hombro">
       </div>
 
       <!-- Columna derecha: contenido -->
       <div class="prog-content fade-in">
-        <p class="lead">Programa de CrossFit para nivel avanzado. 5 sesiones semanales de 1:30 a 2:30 hs. Periodización de 3 semanas de carga + 1 de descarga para que siempre estés progresando sin quemarte.</p>
+        <p class="lead">Fuerza, potencia y resistencia en un solo programa, pensado para carreras híbridas. La planificación tiene en cuenta las fechas de las carreras de Latinoamérica, para que llegues en forma cuando importa.</p>
 
-        <span class="eyebrow">Nivel</span>
-        <p class="info-text">Avanzado / RX — pensado para atletas con experiencia en CrossFit y buen dominio técnico de los movimientos.</p>
+        <div class="facts">
+          <div><b>5 días</b><span>por semana</span></div>
+          <div><b>1:30 a 2 h</b><span>por sesión</span></div>
+          <div><b>2ª sesión</b><span>opcional, para sumar</span></div>
+        </div>
 
-        <span class="eyebrow">Qué incluye</span>
+        <span class="eyebrow">Qué vas a entrenar</span>
         <ul class="feature-list">
-          <li><span class="fi">✓</span> Levantamiento olímpico (Oly)</li>
-          <li><span class="fi">✓</span> Gimnásticos</li>
-          <li><span class="fi">✓</span> Workouts (WOD)</li>
-          <li><span class="fi">✓</span> Musculación</li>
-          <li><span class="fi">✓</span> Variaciones para quienes no tengan todos los elementos</li>
+          <li><span class="fi">✓</span> <span><b>Fuerza</b> para mover los trineos y las cargas</span></li>
+          <li><span class="fi">✓</span> <span><b>Potencia</b> para no perder velocidad cuando aparece el cansancio</span></li>
+          <li><span class="fi">✓</span> <span><b>Resistencia</b> para sostener el ritmo de principio a fin</span></li>
         </ul>
 
-        <span class="eyebrow">Apto para</span>
-        <p class="info-text">Tanto para atletas recreativos como competitivos.</p>
+        <span class="eyebrow">Con qué se trabaja</span>
+        <p class="info-text">Peso libre, máquinas, ergómetros (remo y ski), trineos, corebags y más. Si no contás con trineo o ski, te damos variantes.</p>
+
+        <span class="eyebrow">Es para vos si</span>
+        <ul class="feature-list">
+          <li><span class="fi">✓</span> <span>Querés preparar una carrera híbrida o entrenar como si fueras a correr una</span></li>
+          <li><span class="fi">✓</span> <span>Ya venís entrenando: recomendamos tener experiencia previa</span></li>
+          <li><span class="fi">✓</span> <span>No sabés levantamiento olímpico: no hay levantamientos complejos, solo algún derivado simple</span></li>
+        </ul>
 
         <span class="eyebrow">La plataforma — Tu portal de entrenamiento</span>
         <div class="wodup-box">
@@ -359,17 +418,20 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
             <strong>Todo tu entrenamiento, en un solo lugar</strong>
           </div>
           <ul class="feature-list">
-            <li><span class="fi">✓</span> Recibís la planificación diaria lista en tu portal</li>
-            <li><span class="fi">✓</span> Podés comentar cómo fue tu semana</li>
-            <li><span class="fi">✓</span> Chat grupal, con los entrenadores presentes para responder cualquier duda</li>
+            <li><span class="fi">✓</span> <span>La planificación de cada día, lista en tu celular o computadora</span></li>
+            <li><span class="fi">✓</span> <span>Chat grupal con los entrenadores para resolver dudas</span></li>
+            <li><span class="fi">✓</span> <span>Espacio para comentar cada bloque</span></li>
+            <li><span class="fi">✓</span> <span>Estadísticas: tu racha y tu actividad</span></li>
+            <li><span class="fi">✓</span> <span>Registro de tus marcas (RM)</span></li>
           </ul>
         </div>
 
-        <span class="eyebrow">Precio</span>
+        <span class="eyebrow" id="precio" style="scroll-margin-top:100px;">Precio</span>
         <div class="price-box">
+          <div class="presale-tag" id="presaleTag" style="display:none;">Preventa hasta el 2/1: 50% off en tu primer mes</div>
           <div class="price" id="precio-ars">$45.000 <span class="per">/ mes</span></div>
           <div class="price" id="precio-usd" style="font-size:1.15rem;color:var(--text-secondary);margin-top:2px;">USD 40 / mes</div>
-          <p class="price-note">Suscripción mensual — Mercado Pago (ARS) o PayPal (exterior).</p>
+          <p class="price-note" id="priceNote">Suscripción mensual — Mercado Pago (ARS) o PayPal (exterior).</p>
         </div>
 
         <div class="prog-cta">
@@ -379,6 +441,35 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
         <div id="paypalNote" style="display:none;margin-top:12px;font-size:0.9rem;line-height:1.5;color:var(--text-secondary);background:rgba(245,168,0,0.06);border:1px solid rgba(245,168,0,0.3);border-radius:10px;padding:12px 14px;">El pago en USD estará disponible próximamente. Mientras tanto, <a href="#" id="paypalWa" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;">escribinos por WhatsApp</a> para coordinar tu suscripción.</div>
       </div>
 
+    </div>
+
+    <div class="container hb-extra fade-in">
+      <div class="coaches">
+        <img src="images/hbrox-coaches.jpg" alt="Erika Prada y Gonza Gonda entrenando con corebags">
+        <div>
+          <h2>Quiénes te <span class="accent">entrenan</span></h2>
+          <p>Somos Erika Prada y Gonza Gonda. Trabajamos como entrenadores hace unos 5 años y seguimos capacitándonos todo el tiempo. Erika estudia la Licenciatura en Actividad Física.</p>
+          <p>También corremos: Gonza hizo una Hyrox y Erika, una carrera híbrida.</p>
+        </div>
+      </div>
+
+      <h2 class="races-h">Próximas <span class="accent">carreras</span></h2>
+      <div class="races">
+        <div><b>31 de enero</b><span>Carrera híbrida en Mar del Plata</span></div>
+        <div><b>Marzo</b><span>Hyrox Buenos Aires</span></div>
+      </div>
+      <p class="races-note">Son algunas de las fechas que tenemos en cuenta al planificar. HBrox es un programa de HB Performance, sin vínculo con las organizaciones de estas carreras.</p>
+    </div>
+
+    <!-- Preguntas frecuentes: solo cosas confirmadas por Erika -->
+    <div class="container faq fade-in">
+      <h2>Preguntas <span class="accent">frecuentes</span></h2>
+      <details><summary>¿Cuándo empieza?</summary><p>El lunes 4 de enero. Cuando te suscribís te llega un email para activar tu cuenta en el portal.</p></details>
+      <details id="faqCobro"><summary>¿Cómo son los cobros de la preventa?</summary><p id="faqCobroTxt"></p></details>
+      <details><summary>¿Y si no tengo trineo o ski?</summary><p>Podés hacerlo igual: te damos variantes. Si tenés la posibilidad, te recomendamos ir a un espacio que cuente con esos elementos, así el estímulo es lo más parecido posible al de una carrera.</p></details>
+      <details><summary>¿Necesito saber levantamiento olímpico?</summary><p>No. No usamos levantamientos olímpicos complejos. Puede aparecer algún derivado, pero no hace falta saber la técnica de antes.</p></details>
+      <details><summary>¿La segunda sesión del día es obligatoria?</summary><p>No, es opcional. El programa está completo con una sesión por día, 5 días por semana.</p></details>
+      <details><summary>¿Puedo cancelar?</summary><p>Sí, cuando quieras. Mantenés el acceso hasta el final del mes que ya pagaste.</p></details>
     </div>
   </section>
 
@@ -456,6 +547,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
   <div class="pay-card">
     <h3 class="pay-title">Completá tus datos para continuar</h3>
     <div class="pay-error" id="payError"></div>
+    <div class="pay-presale" id="payPresale"></div>
     <div class="pay-field">
       <label for="payName">Nombre completo</label>
       <input type="text" id="payName" autocomplete="name" required>
@@ -545,14 +637,73 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     return res;
   }
   /* /HB-REF-INSERT */
-  hbTrack('ViewContent', { content_name: 'CrossFit', content_ids: [PAY_PROGRAM], content_type: 'product' });
+  hbTrack('ViewContent', { content_name: 'HBrox', content_ids: [PAY_PROGRAM], content_type: 'product' });
+
+  // ---- Preventa HBrox: 28/12/2026 00:00 al 2/1/2027 23:59 (hora AR), 50% off el primer mes ----
+  // El plan de MP es uno solo (mp_plan_crossfit): Erika le baja el precio el 28/12 y lo vuelve a subir el 3/1.
+  // NO se cambia price_crossfit_ars en site_config (lo usan Finanzas y la semana de prueba): la mitad se calcula acá.
+  /* HBROX-PREVENTA */
+  var HBROX_START = Date.parse('2026-12-28T00:00:00-03:00');
+  var HBROX_END = Date.parse('2027-01-03T00:00:00-03:00');
+  function hbroxStage(now) {
+    now = now || Date.now();
+    return now < HBROX_START ? 'antes' : (now < HBROX_END ? 'preventa' : 'normal');
+  }
+  var hbroxFull = 45000;
+  function hbroxMoney(n) { return '$' + Math.round(n).toLocaleString('es-AR'); }
+  function renderHbrox(full, stage) {
+    var $ = function (id) { return document.getElementById(id); };
+    var pre = stage === 'preventa';
+    $('soonSec').style.display = stage === 'antes' ? '' : 'none';
+    $('progMain').style.display = stage === 'antes' ? 'none' : '';
+    hbroxFull = full;
+    $('precio-ars').innerHTML = hbroxMoney(pre ? full / 2 : full) + ' <span class="per">' + (pre ? 'el primer mes' : '/ mes') + '</span>';
+    $('presaleTag').style.display = pre ? '' : 'none';
+    $('precio-usd').style.display = pre ? 'none' : '';
+    $('btn-paypal').style.display = stage === 'normal' ? '' : 'none';
+    var terms = 'Hoy pagás <b>' + hbroxMoney(full / 2) + '</b>. El programa arranca el <b>lunes 4 de enero</b>. Después se renueva a <b>' +
+      hbroxMoney(full) + ' por mes</b>, el mismo día en que te suscribiste. Podés cancelar cuando quieras.';
+    $('priceNote').innerHTML = pre ? terms : 'Suscripción mensual — Mercado Pago (ARS) o PayPal (exterior).';
+    if (pre) { $('payPresale').innerHTML = terms + '<br><br>En Mercado Pago vas a ver "' + hbroxMoney(full / 2) + ' por mes": ese precio es solo por el primer mes.'; $('faqCobroTxt').innerHTML = terms.replace('Hoy pagás', 'Al suscribirte pagás'); }
+    $('faqCobro').style.display = pre ? '' : 'none';
+    $('heroCta').style.display = pre ? '' : 'none';
+    $('payPresale').style.display = pre ? 'block' : 'none';
+    if (stage === 'antes') {
+      $('btn-mp').textContent = 'Quiero que me avisen';
+      $('btn-mp').href = 'https://wa.me/5491159574043?text=' + encodeURIComponent('Hola! 🔥 Quiero que me avisen de HBrox 💪');
+      $('btn-mp').target = '_blank';
+      $('priceNote').textContent = 'La preventa abre el 28 de diciembre, con 50% off en el primer mes.';
+    } else {
+      $('btn-mp').textContent = 'Suscribirme — ' + hbroxMoney(pre ? full / 2 : full) + ' ARS';
+      $('btn-mp').href = '#mp-crossfit';
+      $('btn-mp').removeAttribute('target');
+    }
+    if (stage !== 'antes') $('progBadge').textContent = Date.now() < Date.parse('2027-01-04T00:00:00-03:00') ? '• Programa · Arranca el 4 de enero' : '• Programa';
+  }
+  /* /HBROX-PREVENTA */
+  renderHbrox(45000, hbroxStage());   // valor por defecto; se ajusta al leer site_config
+  // Cuenta regresiva: al llegar a cero abre la preventa sola
+  (function () {
+    if (hbroxStage() !== 'antes') return;
+    var box = document.getElementById('soonCount');
+    function put(k, v) { box.querySelector('[data-cd="' + k + '"]').textContent = v; }
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function tick() {
+      var left = Math.floor((HBROX_START - Date.now()) / 1000);
+      if (left <= 0 && hbroxStage() !== 'antes') { clearInterval(timer); renderHbrox(hbroxFull, hbroxStage()); return; }
+      put('d', Math.floor(left / 86400)); put('h', pad(Math.floor(left % 86400 / 3600)));
+      put('m', pad(Math.floor(left % 3600 / 60))); put('s', pad(left % 60));
+    }
+    var timer = setInterval(tick, 1000);
+    tick();
+  })();
 
   // ---- Modal de datos previo al pago ----
   var payModal = document.getElementById('payModal');
   function openPayModal() {
     document.getElementById('payError').classList.remove('show');
     payModal.classList.add('show');
-    hbTrack('InitiateCheckout', Object.assign({ content_name: 'CrossFit', content_ids: [PAY_PROGRAM] }, hbPrice()));
+    hbTrack('InitiateCheckout', Object.assign({ content_name: 'HBrox', content_ids: [PAY_PROGRAM] }, hbPrice()));
     setTimeout(function () { document.getElementById('payName').focus(); }, 50);
   }
   function closePayModal() { payModal.classList.remove('show'); }
@@ -560,7 +711,10 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
 
   // El botón "Suscribirme (ARS)" ya NO va directo a MP: abre el modal
   var btnMp = document.getElementById('btn-mp');
-  if (btnMp) btnMp.addEventListener('click', function (e) { e.preventDefault(); openPayModal(); });
+  if (btnMp) btnMp.addEventListener('click', function (e) {
+    if (hbroxStage() === 'antes') return;   // todavía no abrió la preventa: el botón lleva a WhatsApp
+    e.preventDefault(); openPayModal();
+  });
   document.getElementById('payCancel').addEventListener('click', closePayModal);
   payModal.addEventListener('click', function (e) { if (e.target === payModal) closePayModal(); });
 
@@ -620,7 +774,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
       var row = { full_name: name, email: email, phone: phone || null, program: PAY_PROGRAM };
       var res = await hbInsertPending(sb, row, HB_UTM, HB_REF);
       if (res.error) { btn.disabled = false; btn.textContent = 'Continuar al pago →'; payErr('No se pudo continuar: ' + res.error.message); return; }
-      hbTrack('Lead', { content_name: 'CrossFit', content_ids: [PAY_PROGRAM] });
+      hbTrack('Lead', { content_name: 'HBrox', content_ids: [PAY_PROGRAM] });
 
       // Crear la suscripción POR API (queda asociada a la app → MP dispara el webhook)
       // y redirigir al checkout (init_point) que devuelve la Edge Function create-subscription.
@@ -667,12 +821,10 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
       var usd = config['price_crossfit_usd'];
 
       var pa = document.getElementById('precio-ars');
-      if (pa && arsFmt != null) pa.innerHTML = '$' + arsFmt + ' <span class="per">/ mes</span>';
+      if (pa && arsNum > 0) renderHbrox(arsNum, hbroxStage());
       var pu = document.getElementById('precio-usd');
       if (pu && usd != null) pu.textContent = 'USD ' + usd + ' / mes';
 
-      var mp = document.getElementById('btn-mp');
-      if (mp && arsFmt != null) mp.textContent = 'Suscribirme — $' + arsFmt + ' ARS';
       var pp = document.getElementById('btn-paypal');
       if (pp) { pp.textContent = 'Subscribe — USD ' + usd; var ppl = config['paypal_link_crossfit']; if (ppl && ppl !== '#') { pp.href = ppl; pp.dataset.configured = 'true'; } }
       var ppWa = document.getElementById('paypalWa');

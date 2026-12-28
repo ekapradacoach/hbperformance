@@ -643,7 +643,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
       </div>
       <div class="cards-grid">
         <!-- HBrox (reemplaza a CrossFit, 2026-12-18): preventa del 28/12/2026 al 2/1/2027. Cuenta regresiva al inicio
-             de la preventa y, durante la preventa, a su cierre. Pendiente: página de info y plan de MP. -->
+             de la preventa y, durante la preventa, a su cierre. La página es crossfit.html y por dentro el programa sigue siendo crossfit. -->
         <article class="program-card fade-in" id="hyroxCard">
           <div class="card-cover-wrap">
             <img class="card-cover" src="images/card-hbrox.jpg" alt="HBrox: dos atletas en estocada con sandbag">
@@ -651,7 +651,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
           </div>
           <div class="card-body">
             <h3>HBrox</h3>
-            <p>Entrená para la carrera fitness: running y estaciones funcionales, con fuerza y resistencia para llegar entero al final.</p>
+            <p>Fuerza, potencia y resistencia para carreras híbridas. 5 días por semana, con segundas sesiones opcionales.</p>
             <div class="cd-title" id="hyroxCdTitle">Faltan para la preventa</div>
             <div class="countdown" id="hyroxCountdown" aria-labelledby="hyroxCdTitle">
               <div class="cd-box"><span class="cd-num" data-cd="d">--</span><span class="cd-lbl">días</span></div>
@@ -879,13 +879,13 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
         target = PRESALE_END;
         if (pill) pill.textContent = 'Preventa abierta hasta el 2/1';
         if (title) title.textContent = 'La preventa termina en';
-        if (cta) cta.textContent = 'Quiero la preventa →';
+        if (cta) { cta.textContent = 'Quiero la preventa →'; cta.href = 'crossfit.html'; cta.removeAttribute('target'); }
       } else {
-        // Terminó la preventa: sin cuenta regresiva hasta que exista la página del programa
+        // Terminó la preventa: sin cuenta regresiva, la card lleva a la página del programa
         box.style.display = 'none';
         if (title) title.style.display = 'none';
         if (pill) pill.textContent = '¡Ya disponible!';
-        if (cta) cta.textContent = 'Consultanos por WhatsApp →';
+        if (cta) { cta.textContent = 'Ver programa →'; cta.href = 'crossfit.html'; cta.removeAttribute('target'); }
         if (timer) clearInterval(timer);
         return;
       }

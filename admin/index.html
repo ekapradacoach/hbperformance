@@ -1955,7 +1955,7 @@
         <div class="al-progfilter">
           <select id="alProgram">
             <option value="all">Todos los programas</option>
-            <option value="crossfit">Crossfit</option>
+            <option value="crossfit">HBrox</option>
             <option value="hybrid">Hybrid</option>
             <option value="corredores">Corredores</option>
             <option value="asesoria-erika">Asesoría Erika</option>
@@ -2072,7 +2072,7 @@
           <label>Programa
             <select id="rankProgram">
               <option value="all">Todos</option>
-              <option value="crossfit">CrossFit</option>
+              <option value="crossfit">HBrox</option>
               <option value="hybrid">Hybrid</option>
               <option value="corredores">Corredores</option>
               <option value="asesoria-erika">Asesoría Erika</option>
@@ -2152,7 +2152,7 @@
           <label>Programa
             <select id="pagProgram">
               <option value="all">Todos</option>
-              <option value="crossfit">CrossFit</option>
+              <option value="crossfit">HBrox</option>
               <option value="hybrid">Hybrid</option>
               <option value="corredores">Corredores</option>
               <option value="asesoria-erika">Asesoría Erika</option>
@@ -2234,7 +2234,7 @@
           <label>Programa
             <select id="leadsProgram">
               <option value="all">Todos</option>
-              <option value="crossfit">CrossFit</option>
+              <option value="crossfit">HBrox</option>
               <option value="hybrid">Hybrid</option>
               <option value="corredores">Corredores</option>
             </select>
@@ -2379,7 +2379,7 @@
           <h2 class="cfg-title">💵 Precios por programa</h2>
           <div class="cfg-list">
             <div class="cfg-prog">
-              <div class="cfg-prog-name">CrossFit</div>
+              <div class="cfg-prog-name">HBrox</div>
               <div class="cfg-fields">
                 <label class="cfg-field">Precio ARS<input type="number" id="cfg_price_crossfit_ars" min="0" step="1000"></label>
                 <label class="cfg-field">Precio USD<input type="number" id="cfg_price_crossfit_usd" min="0" step="1"></label>
@@ -2414,7 +2414,7 @@
           <h2 class="cfg-title">🔗 Links de pago</h2>
           <div class="cfg-list">
             <div class="cfg-prog">
-              <div class="cfg-prog-name">CrossFit</div>
+              <div class="cfg-prog-name">HBrox</div>
               <div class="cfg-fields">
                 <label class="cfg-field">Link Mercado Pago<input type="text" id="cfg_mp_link_crossfit" placeholder="https://..."></label>
                 <label class="cfg-field">Link PayPal<input type="text" id="cfg_paypal_link_crossfit" placeholder="https://..."></label>
@@ -2518,7 +2518,7 @@
       <div class="field">
         <label for="athleteProgram">Programa</label>
         <select id="athleteProgram">
-          <option value="crossfit">CrossFit</option>
+          <option value="crossfit">HBrox</option>
           <option value="hybrid">Hybrid Evolution</option>
           <option value="corredores">Fuerza corredores</option>
           <option value="asesoria-erika">Asesoría Erika</option>
@@ -2608,7 +2608,7 @@
       </div>
       <div class="field">
         <label for="gastoConcept">Concepto</label>
-        <input type="text" id="gastoConcept" maxlength="120" placeholder="Ej: Meta Ads CrossFit" autocomplete="off">
+        <input type="text" id="gastoConcept" maxlength="120" placeholder="Ej: Meta Ads HBrox" autocomplete="off">
       </div>
       <div class="field">
         <label for="gastoAmount">Monto (ARS)</label>
@@ -3008,7 +3008,7 @@
       gonza: { slug: 'asesoria-gonza', label: 'Gonza Gonda' }
     };
     const PROGRAM_LABELS = {
-      'crossfit': 'CrossFit',
+      'crossfit': 'HBrox',   // el slug interno sigue siendo 'crossfit' (2026-12-22)
       'hybrid': 'Hybrid Evolution',
       'corredores': 'Fuerza corredores',
       'asesoria-erika': 'Asesoría Erika',
@@ -6705,7 +6705,7 @@
       const p = finShift(y, m, -1);
       const prevLabel = FIN_MONTHS[p.m - 1];
       intro.innerHTML = (finScope === 'grupales'
-        ? 'Mostrando <b>CrossFit, Hybrid y Corredores</b>. Las asesorías no entran.'
+        ? 'Mostrando <b>HBrox, Hybrid y Corredores</b>. Las asesorías no entran.'
         : 'Mostrando <b>todo</b>: programas grupales y asesorías (las asesorías solo si sus pagos están cargados).')
         + ' Tocá <b>?</b> en cualquier número para ver qué es.'
         + (D.cur && D.cur.partial ? ` <br>⏳ ${FIN_MONTHS[m - 1]} todavía no terminó: los números son hasta hoy y la comparación con ${prevLabel} (completo) puede verse peor de lo que es.` : '');
@@ -7646,7 +7646,7 @@
     // ---- Anuncios (tabla announcements: varios, por programa o todos) ----
     const ANN_PROGRAMS = [
       ['all', 'Todos los programas'],
-      ['crossfit', 'CrossFit'],
+      ['crossfit', 'HBrox'],
       ['hybrid', 'Hybrid Evolution'],
       ['corredores', 'Fuerza corredores'],
       ['asesoria-erika', 'Asesoría Erika'],

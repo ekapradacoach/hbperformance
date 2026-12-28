@@ -204,6 +204,10 @@ en el muro para revelar las 4 restantes (`.testi-more`), cambiando a "Ver menos"
 - El link del grupo de WhatsApp es el secreto `EBOOK_GROUP_URL`: no va en el repo ni en páginas públicas.
 - Antes de deployar las funciones del ebook, correr `supabase/tests/ebook.sim.mjs`.
 
+## HBrox = `crossfit` (2026-12-22)
+- El programa que se ve como **HBrox** es `crossfit` por dentro (slug, `mp_plan_crossfit`, `price_crossfit_ars`, `crossfit.html`). No renombrar el slug.
+- Preventa 28/12/2026 al 2/1/2027 al 50%: la calcula `crossfit.html` (bloque `HBROX-PREVENTA`) y Erika cambia el monto en MP. No bajar `price_crossfit_ars`. Pasos: `supabase/checks/hbrox_lanzamiento.md`.
+
 ## Cómo trabajar
 1. Leé `CONTEXTO.md` para el estado actual.
 2. Hacé el cambio pedido respetando colores y tipografía salvo indicación contraria.

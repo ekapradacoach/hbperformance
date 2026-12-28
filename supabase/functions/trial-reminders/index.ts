@@ -18,7 +18,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const WINDOW_MS = 36 * 3600 * 1000
 const BATCH = 200
-const PROGRAM_NAMES: Record<string, string> = { crossfit: 'CrossFit', hybrid: 'Hybrid Evolution', corredores: 'Fuerza para Corredores' }
+const PROGRAM_NAMES: Record<string, string> = { crossfit: 'HBrox', hybrid: 'Hybrid Evolution', corredores: 'Fuerza para Corredores' }
 const PORTAL = 'https://hbperformance.fit/app/login.html'
 
 Deno.serve(async (req) => {
