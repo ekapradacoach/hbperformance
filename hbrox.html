@@ -23,7 +23,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
 <link rel="icon" type="image/png" href="/logo.png">
 <link rel="apple-touch-icon" href="/logo.png">
 <title>HBrox — HB Performance</title>
-<meta name="description" content="HBrox: programa de 5 días para carreras híbridas. Fuerza, potencia y resistencia, con planificación en tu portal y chat con los entrenadores.">
+<meta name="description" content="HBrox: programa de 5 días + 1 opcional para carreras híbridas. Fuerza, potencia y resistencia, con planificación en tu portal y chat con los entrenadores.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@1,400;1,600;1,700&display=swap" rel="stylesheet">
@@ -221,8 +221,10 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
   @media (max-width: 600px) { .prog-cta { flex-direction: column; } }
 
   /* ===== Modal de datos previo al pago ===== */
-  .pay-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 2000; align-items: center; justify-content: center; padding: 20px; }
+  .pay-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 2000; justify-content: center; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
   .pay-modal.show { display: flex; }
+  /* margin:auto centra si entra y, si no entra, deja deslizar desde arriba (con align-items:center se cortaba) */
+  .pay-modal > .pay-card { margin: auto; flex-shrink: 1; }
   .pay-card { background: var(--bg-alt); border: 1px solid #262626; border-radius: 14px; padding: 30px 26px; width: 100%; max-width: 420px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
   .pay-title { font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: -0.5px; margin-bottom: 18px; text-align: center; }
   .pay-field { margin-bottom: 14px; text-align: left; }
@@ -323,7 +325,16 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
   @media (max-width: 480px) { .facts { gap: 8px; } .facts div { padding: 14px 6px; } .facts b { font-size: 1rem; } .facts span { font-size: 0.76rem; } }
   /* Preventa HBrox */
   .presale-tag { display: inline-block; background: var(--accent); color: #0A0A0A; font-weight: 800; font-size: 0.85rem; padding: 5px 12px; border-radius: 999px; margin-bottom: 10px; }
-  .pay-presale { display: none; background: rgba(245,168,0,0.08); border: 1px solid rgba(245,168,0,0.4); border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; font-size: 0.9rem; line-height: 1.5; }
+  .pay-presale { display: none; background: rgba(245,168,0,0.08); border: 1px solid rgba(245,168,0,0.4); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; font-size: 0.85rem; line-height: 1.45; }
+  @media (max-width: 480px) {
+    .pay-modal { padding: 12px; }
+    .pay-card { padding: 20px 18px; }
+    .pay-title { font-size: 1.15rem; margin-bottom: 12px; }
+    .pay-field { margin-bottom: 10px; }
+    .pay-note { margin-top: 10px; padding: 8px 10px; font-size: 0.78rem; }
+    .pay-actions { margin-top: 14px; }
+    .pay-actions .btn { padding: 12px 10px; font-size: 0.86rem; }
+  }
   .pay-confirm { display: none; text-align: center; background: #0D0D0D; border: 2px solid var(--accent); border-radius: 10px; padding: 16px 14px; margin-top: 16px; line-height: 1.5; }
   .pay-confirm.show { display: block; }
   .pay-card.confirming > *:not(.pay-confirm) { display: none !important; }   /* al confirmar se ve solo el mail */
@@ -401,7 +412,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
         <p class="lead">Fuerza, potencia y resistencia en un solo programa, pensado para carreras híbridas. La planificación tiene en cuenta las fechas de las carreras de Latinoamérica, para que llegues en forma cuando importa.</p>
 
         <div class="facts">
-          <div><b>5 días</b><span>por semana</span></div>
+          <div><b>5 días</b><span>+ 1 opcional por semana</span></div>
           <div><b>1:30 a 2 h</b><span>por sesión</span></div>
           <div><b>2ª sesión</b><span>opcional, para sumar</span></div>
         </div>
@@ -502,7 +513,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
       <details id="faqCobro"><summary>¿Cómo son los cobros de la preventa?</summary><p id="faqCobroTxt"></p></details>
       <details><summary>¿Y si no tengo trineo o ski?</summary><p>Podés hacerlo igual: te damos variantes. Si tenés la posibilidad, te recomendamos ir a un espacio que cuente con esos elementos, así el estímulo es lo más parecido posible al de una carrera.</p></details>
       <details><summary>¿Necesito saber levantamiento olímpico?</summary><p>No. No usamos levantamientos olímpicos complejos. Puede aparecer algún derivado, pero no hace falta saber la técnica de antes.</p></details>
-      <details><summary>¿La segunda sesión del día es obligatoria?</summary><p>No, es opcional. El programa está completo con una sesión por día, 5 días por semana.</p></details>
+      <details><summary>¿La segunda sesión del día es obligatoria?</summary><p>No, es opcional. El programa está completo con una sesión por día, 5 días por semana, y tenés un sexto día opcional.</p></details>
       <details><summary>¿Puedo cancelar?</summary><p>Sí, cuando quieras. Mantenés el acceso hasta el final del mes que ya pagaste.</p></details>
     </div>
   </section>
@@ -601,8 +612,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
       <label for="payPhone">Teléfono <span class="pay-opt">(opcional)</span></label>
       <input type="tel" id="payPhone" autocomplete="tel">
     </div>
-    <p class="pay-note">✅ Podés pagar con la cuenta de Mercado Pago que quieras. <b>Al terminar, volvé a esta página desde Mercado Pago</b> para activar tu cuenta. Si ya sos alumno y usás el mismo mail, este programa reemplaza al que tenías.</p>
-    <p class="pay-note">📩 Después de pagar te llega un email de bienvenida para activar tu cuenta. Puede demorar <b>hasta 5 minutos</b> — si no lo ves, revisá la carpeta de <b>spam</b>.</p>
+    <p class="pay-note">Pagá con la cuenta de Mercado Pago que quieras y, <b>al terminar, volvé a esta página</b> para activar tu acceso. Te llega por mail (revisá spam). Si ya sos alumno, con el mismo mail se reemplaza tu programa actual.</p>
     <!-- Confirmar el mail antes de pagar: un mail con una letra de menos deja a la persona sin acceso -->
     <div class="pay-confirm" id="payConfirm" role="alert">
       <span>Tu acceso va a llegar a este mail:</span>
@@ -711,7 +721,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     var terms = 'Hoy pagás <b>' + hbroxMoney(full / 2) + '</b>. El programa arranca el <b>lunes 4 de enero</b>. Después se renueva a <b>' +
       hbroxMoney(full) + ' por mes</b>, el mismo día en que te suscribiste. Podés cancelar cuando quieras.';
     $('priceNote').innerHTML = pre ? terms : 'Suscripción mensual — Mercado Pago (ARS) o PayPal (exterior).';
-    if (pre) { $('payPresale').innerHTML = terms + '<br><br>En Mercado Pago vas a ver "' + hbroxMoney(full / 2) + ' por mes": ese precio es solo por el primer mes.'; $('faqCobroTxt').innerHTML = terms.replace('Hoy pagás', 'Al suscribirte pagás'); }
+    if (pre) { $('payPresale').innerHTML = 'Hoy pagás <b>' + hbroxMoney(full / 2) + '</b> y arrancás el <b>4 de enero</b>. Desde el segundo mes, <b>' + hbroxMoney(full) + '</b>. En Mercado Pago vas a ver "' + hbroxMoney(full / 2) + ' por mes": es solo el primero.'; $('faqCobroTxt').innerHTML = terms.replace('Hoy pagás', 'Al suscribirte pagás'); }
     $('faqCobro').style.display = pre ? '' : 'none';
     $('heroCta').style.display = pre ? '' : 'none';
     $('payPresale').style.display = pre ? 'block' : 'none';
