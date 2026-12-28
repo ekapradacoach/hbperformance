@@ -388,6 +388,8 @@ id uuid
 program_slug text   ← ⚠️ Hybrid usa DOS slugs: 'hybrid-3' y 'hybrid-4' (no 'hybrid'). El resto: crossfit/corredores/asesoria-*.
 date date
 athlete_id uuid (FK profiles.id, nullable)  ← ⚠️ AGREGAR en Supabase. NULL = programa grupal; seteado = asesoría 1a1
+published boolean not null default true   ← (2026-12-28, `supabase/migrations/20261228_planificacion_borrador.sql`) false = borrador: solo lo ve el admin
+  (policies RESTRICTIVE en planning_days, planning_blocks y exercise_links). El admin crea los días nuevos en false y publica por día o por semana.
 created_by uuid (FK profiles.id)
 created_at timestamptz
 

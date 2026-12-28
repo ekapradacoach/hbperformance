@@ -1134,7 +1134,20 @@ No toca la semana de prueba ni el portal. Solo la etapa 0a toca `process-payment
 - **Arreglo (✅ publicado):** las 3 landings sacan espacios y caracteres invisibles del mail y exigen el formato de Supabase (bloque `HB-MAIL`). `landing-ref.sim.mjs` 69/69. Pendiente: lo mismo en `prueba.html` y `start-trial`.
 - **Compra de prueba completada en real (2026-12-28):** corregido el formato del mail, se creó la cuenta en HBrox, se registró el pago y salió la invitación, pagando con otra cuenta de MP. El mail corregido también estaba mal escrito (con formato válido), así que se cambió desde ✏️ Editar email y **llegó el mail de ingreso**. Circuito completo verificado en real; lista para anunciar.
 - **Confirmar el mail (✅ publicado):** en las 3 landings, "Continuar" muestra el mail solo y en grande ("Tu acceso va a llegar a este mail… ¿Está bien escrito?": Corregir / Sí, ir a pagar) antes de guardar nada. `pago-exitoso.html` muestra a qué mail se mandó el acceso. Probado en el navegador con respuestas simuladas.
+- **Días (pedido de Erika, 2026-12-28):** "5 días + 1 opcional por semana" en la página, la pregunta frecuente y la card del inicio. La segunda sesión opcional sigue igual.
 - **Queda igual que antes:** quien paga y no vuelve a la página depende del mail de MP o de ser el único formulario de los últimos 15 minutos.
+
+### 2026-12-28 (c) — Planificación en borrador hasta publicar (admin publicado, ⏳ falta correr el SQL)
+- **Pedido de Erika:** planificar sin que los alumnos lo vean a medida que se carga, con "Publicar sesión" y "Publicar semana".
+- **SQL `20261228_planificacion_borrador.sql` (+ rollback):** `planning_days.published` (default true: todo lo cargado sigue visible) y 3 policies RESTRICTIVE de SELECT (días, bloques, ejercicios): un borrador solo lo ve el admin. El portal no se toca.
+- **Admin:** los días nuevos nacen con `published = false` (también al pegar un día o una semana). Vista día: barra de estado con "Publicar sesión" / "Pasar a borrador". Vista mes: borradores con borde punteado, botón "Publicar semana del … al …" debajo de la semana y opciones en los menús ⋮. Un día sin bloques no se publica. Editar un día publicado se ve al momento. Si falta el SQL, todo sigue como antes; si falla la conexión, no crea el día.
+- No avisa a los alumnos al publicar.
+- **Pruebas:** `planificacion-borrador.sql.sim.mjs` 19/19 en PGlite junto con `access_from`; admin con datos simulados en escritorio y celular. Sin probar contra la base real. Pasos en `supabase/checks/planificacion_borrador_pruebas.md`.
+
+### 2026-12-28 (d) — Formulario de pago cortado en el celular
+- **Problema (visto por Erika):** el formulario era más alto que la pantalla y no se podía deslizar: no se llegaba a "Continuar al pago".
+- **Arreglo en las 3 landings y `prueba.html`:** el fondo del modal desliza (`overflow-y: auto`) y el cuadro se centra con `margin: auto`. ⚠️ No volver a `align-items: center`: corta lo que no entra. Textos más cortos (una sola nota) y menos espacio en ≤480px.
+- Probado en 360×560, 390×700 y 360×420 (teclado abierto) emulados, no en un teléfono real.
 
 ## Mantenimiento / pendientes
 Lo que no bloquea la Fase 2 ni arriesga a los alumnos actuales. Una línea y su prioridad.

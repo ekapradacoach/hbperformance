@@ -983,6 +983,18 @@
     color: var(--text-secondary);
   }
   .cal-grid { display: grid; grid-template-columns: 30px repeat(7, 1fr); gap: 8px; }
+  /* Borrador / publicado (2026-12-28) */
+  .pub-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-radius: 10px; padding: 12px 14px; margin: 0 0 16px; font-size: 0.9rem; border: 1px solid var(--border); background: var(--bg-alt); }
+  .pub-bar.draft { border: 1px dashed rgba(107,178,232,0.7); background: rgba(107,178,232,0.08); }
+  .pub-bar.live { border-color: rgba(76,174,127,0.5); background: rgba(76,174,127,0.07); }
+  .pub-bar .pub-txt { flex: 1; min-width: 180px; line-height: 1.4; }
+  .pub-bar .pub-txt small { display: block; color: var(--text-secondary); }
+  .cal-dot.draft { background: transparent; border: 2px solid #6bb2e8; box-shadow: none; }
+  .cal-cell.is-draft { border-style: dashed; border-color: rgba(107,178,232,0.6); }
+  .cal-legend .dot.draft { background: transparent; border: 2px solid #6bb2e8; }
+  .week-pub { grid-column: 1 / -1; width: 100%; background: rgba(107,178,232,0.1); border: 1px dashed rgba(107,178,232,0.7); color: #9fd0f5; border-radius: 9px; padding: 9px 12px; font-family: var(--font-body); font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+  .week-pub:hover { background: rgba(107,178,232,0.2); }
+  .cal-legend { flex-wrap: wrap; }
   /* Gutter de semana (a la izquierda de cada fila) con menú ⋮ */
   .week-gutter { display: flex; align-items: center; justify-content: center; }
   .week-menu-btn {
@@ -1910,6 +1922,7 @@
                 <button class="btn-sm" id="btnPasteDay" style="display:none;">📌 Pegar día</button>
               </div>
             </div>
+            <div class="pub-bar" id="pubBar" style="display:none;"></div>
             <div class="blocks" id="blocksContainer"></div>
             <button class="btn-add-block" id="btnAddBlock">+ Agregar bloque</button>
           </div>
@@ -1927,7 +1940,8 @@
             </div>
             <div class="cal-grid" id="calGrid"></div>
             <div class="cal-legend">
-              <span><span class="dot"></span> Con planificación</span>
+              <span><span class="dot"></span> Publicado</span>
+              <span><span class="dot draft"></span> Borrador (no lo ven los alumnos)</span>
               <span><span class="dot empty"></span> Sin planificación</span>
               <span>⋮ Menú de semana / día</span>
             </div>
@@ -2926,12 +2940,16 @@
   <div class="day-ctx-menu" id="dayCtxMenu" style="display:none;">
     <button id="ctxCopy">📋 Copiar día</button>
     <button id="ctxPaste">📌 Pegar en este día</button>
+    <button id="ctxPub">📢 Publicar sesión</button>
+    <button id="ctxUnpub">📝 Pasar a borrador</button>
   </div>
 
   <!-- =============== Menú contextual de semana (vista mes) =============== -->
   <div class="day-ctx-menu" id="weekCtxMenu" style="display:none;">
     <button id="wkCopy">📋 Copiar semana</button>
     <button id="wkPaste">📌 Pegar semana aquí</button>
+    <button id="wkPub">📢 Publicar semana</button>
+    <button id="wkUnpub">📝 Pasar semana a borrador</button>
   </div>
 
   <!-- =============== Menú "⋮" de acciones de fila de Alumnos =============== -->
@@ -2996,6 +3014,7 @@
     const YT_API_KEY = 'AIzaSyBRlOeHYs37-S53GqMf1Xsb4FUHdovCXUY'; // ⚠️ key pública en el front (restringir por dominio en Google Cloud)
     let editorViewMode = 'day';   // 'day' | 'month'
     let monthCursor = null;       // { year, month } (month 0-based)
+    let draftDates = new Set();   // de esas, las que están en borrador (published = false)
     let plannedDates = new Set(); // fechas 'YYYY-MM-DD' con planificación (del mes visible)
     let copiedDay = null;         // { blocks:[{title,content,youtube_url,exercises:[{name,youtube_url}]}] } — solo en memoria
     let copiedWeek = null;        // { days:[{offset:0..6, blocks:[...]}] } — semana copiada (solo en memoria)
@@ -3501,14 +3520,100 @@
       if (found.day) return found.day;
       const payload = { program_slug: editorCtx.programSlug, date: dateStr, created_by: CURRENT_ADMIN_ID };
       if (editorCtx.athleteId) payload.athlete_id = editorCtx.athleteId;
+      if (await publishReady()) payload.published = false;   // nace en borrador: se ve recién al publicar
+      else if (!_pubMissing) { alert('No se pudo crear el día: revisá la conexión y probá de nuevo.'); return null; }   // ante la duda, nunca publicado
       const { data, error } = await sb.from('planning_days').insert(payload).select().single();
       if (error) { alert('No se pudo crear el día: ' + error.message); return null; }
       return data;
     }
 
+    // ============================================================
+    // Borrador / publicado (2026-12-28). planning_days.published: false = lo ve solo el admin (lo corta la base, RLS).
+    // Los días nuevos nacen en borrador. Editar un día ya publicado se ve al momento.
+    // ============================================================
+    let _pubReady = null, _pubMissing = false;   // _pubMissing: la columna no existe (falta el SQL)
+    // ¿Se corrió 20261228_planificacion_borrador.sql? Si no, el editor sigue como antes (todo se ve enseguida).
+    async function publishReady() {
+      if (_pubReady !== true) {
+        const { error } = await sb.from('planning_days').select('published').limit(1);
+        _pubReady = !error;
+        _pubMissing = !!error && (error.code === '42703' || /published.*does not exist/i.test(error.message || ''));
+        if (error) console.warn('planning_days.published:', error.message);
+      }
+      return _pubReady;
+    }
+    function planAudience() { return editorCtx.athleteId ? (editorCtx.athleteName || 'el alumno') : 'los alumnos'; }
+    const dm = ds => fmtDateStr(ds).slice(0, 5);
+
+    function renderPubBar() {
+      const bar = document.getElementById('pubBar');
+      if (_pubReady !== true) { bar.style.display = 'none'; return; }
+      const who = esc(planAudience());
+      const draft = !currentDay || currentDay.published === false;
+      bar.style.display = '';
+      bar.className = 'pub-bar ' + (!currentDay || !blocks.length ? '' : draft ? 'draft' : 'live');
+      if (!currentDay || (draft && !blocks.length)) {
+        bar.innerHTML = `<div class="pub-txt">📝 Lo que cargues acá queda en <b>borrador</b>.<small>${who === 'los alumnos' ? 'Los alumnos lo ven' : who + ' lo ve'} recién cuando toques “Publicar”.</small></div>`;
+      } else if (draft) {
+        bar.innerHTML = `<div class="pub-txt">📝 <b>Borrador</b><small>Todavía no lo ${editorCtx.athleteId ? 've' : 'ven'} ${who}.</small></div><button class="btn-primary" id="pubBtn">📢 Publicar sesión</button>`;
+      } else {
+        bar.innerHTML = `<div class="pub-txt">✅ <b>Publicada</b><small>Ya la ${editorCtx.athleteId ? 've' : 'ven'} ${who}. Lo que cambies se ve al momento.</small></div><button class="btn-sm" id="pubBtn">Pasar a borrador</button>`;
+      }
+      const btn = document.getElementById('pubBtn');
+      if (btn) btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        const ds = getEditorDate();
+        await setPublished(ds, ds, draft);
+        if (getEditorDate() === ds) await loadDay();
+      });
+    }
+
+    // Publica (o pasa a borrador) los días entre dos fechas del programa o alumno que se está planificando.
+    // Un día sin bloques no se publica: el alumno vería una sesión vacía. Devuelve true si cambió algo.
+    async function setPublished(from, to, publish) {
+      if (!(await publishReady())) { alert('Falta correr supabase/migrations/20261228_planificacion_borrador.sql en Supabase.'); return false; }
+      let q = sb.from('planning_days').select('id, date, published')
+        .eq('program_slug', editorCtx.programSlug).gte('date', from).lte('date', to);
+      if (editorCtx.athleteId) q = q.eq('athlete_id', editorCtx.athleteId);
+      const { data, error } = await q;
+      if (error) { alert('No se pudo leer la planificación: ' + error.message); return false; }
+      let days = (data || []).filter(d => (d.published === false) === publish);
+      let empty = 0;
+      if (publish && days.length) {
+        const { data: bl, error: bErr } = await sb.from('planning_blocks').select('day_id').in('day_id', days.map(d => d.id));
+        if (bErr) { alert('No se pudieron leer los bloques: ' + bErr.message); return false; }
+        const full = new Set((bl || []).map(b => b.day_id));
+        empty = days.filter(d => !full.has(d.id)).length;
+        days = days.filter(d => full.has(d.id));
+      }
+      if (!days.length) {
+        flash(publish ? (empty ? 'No hay bloques cargados para publicar.' : 'No hay nada en borrador para publicar.') : 'No hay nada publicado para pasar a borrador.');
+        return false;
+      }
+      const one = from === to, n = days.length;
+      const what = one ? `la sesión del ${dm(from)}` : `la semana del ${dm(from)} al ${dm(to)} (${n} sesi${n === 1 ? 'ón' : 'ones'})`;
+      if (publish ? !one : true) {
+        const msg = publish
+          ? `¿Publicar ${what}?\n\n${editorCtx.title}: ${planAudience()} ${editorCtx.athleteId ? 'la va' : 'la van'} a ver en el portal.`
+          : `¿Pasar a borrador ${what}?\n\n${n === 1 ? 'Deja' : 'Dejan'} de verse en el portal. No se borra nada.`;
+        if (!confirm(msg)) return false;
+      }
+      const { data: upd, error: uErr } = await sb.from('planning_days').update({ published: publish }).in('id', days.map(d => d.id)).select('id');
+      if (uErr || !upd || upd.length !== n) {
+        alert(uErr ? 'No se pudo guardar: ' + uErr.message : `Se guardaron ${(upd || []).length} de ${n}. Volvé a intentar.`);
+        return !!(upd && upd.length);
+      }
+      flash(publish
+        ? `📢 ${one ? 'Sesión publicada' : `Semana publicada (${n} sesi${n === 1 ? 'ón' : 'ones'})`}.${empty ? ` ${empty} día${empty === 1 ? '' : 's'} sin bloques ${empty === 1 ? 'quedó' : 'quedaron'} en borrador.` : ''}`
+        : `📝 ${one ? 'Sesión' : 'Semana'} en borrador.`);
+      return true;
+    }
+
     async function loadDay() {
       const container = document.getElementById('blocksContainer');
       container.innerHTML = '<div class="editor-empty">Cargando…</div>';
+      document.getElementById('pubBar').style.display = 'none';
+      await publishReady();
       const found = await findDay(getEditorDate());
       if (found.error) {
         container.innerHTML = '<div class="editor-empty">No se pudo cargar el día. ' + esc(found.error.message) + '</div>';
@@ -3655,6 +3760,7 @@
 
     // -------- Render --------
     function renderBlocks() {
+      renderPubBar();
       const c = document.getElementById('blocksContainer');
       if (!blocks.length) {
         c.innerHTML = '<div class="editor-empty">Todavía no hay bloques para este día. Agregá el primero abajo.</div>';
@@ -4619,13 +4725,22 @@
       const first = `${year}-${pad2(month + 1)}-01`;
       const lastDate = new Date(year, month + 1, 0).getDate();
       const last = `${year}-${pad2(month + 1)}-${pad2(lastDate)}`;
-      let q = sb.from('planning_days').select('date')
+      // Semanas completas: la primera y la última pueden tener días de otro mes
+      const from = addDaysStr(first, -((new Date(year, month, 1).getDay() + 6) % 7));
+      const to = addDaysStr(last, 6 - ((new Date(year, month, lastDate).getDay() + 6) % 7));
+      const ready = await publishReady();
+      let q = sb.from('planning_days').select(ready ? 'date, published' : 'date')
         .eq('program_slug', editorCtx.programSlug)
-        .gte('date', first).lte('date', last);
+        .gte('date', from).lte('date', to);
       if (editorCtx.athleteId) q = q.eq('athlete_id', editorCtx.athleteId);
       const { data, error } = await q;
       plannedDates = new Set();
-      if (!error && data) data.forEach(r => plannedDates.add(String(r.date).slice(0, 10)));
+      draftDates = new Set();
+      if (!error && data) data.forEach(r => {
+        const ds = String(r.date).slice(0, 10);
+        plannedDates.add(ds);
+        if (r.published === false) draftDates.add(ds);
+      });
       renderMonth();
     }
 
@@ -4656,12 +4771,16 @@
           if (!s) { html.push('<div class="cal-cell empty-cell"></div>'); continue; }
           const has = plannedDates.has(s.ds);
           const isToday = s.ds === today;
-          html.push(`<div class="cal-cell ${has ? 'has-plan' : ''} ${isToday ? 'is-today' : ''}" data-date="${s.ds}">
+          const isDraft = draftDates.has(s.ds);
+          html.push(`<div class="cal-cell ${has ? 'has-plan' : ''} ${isDraft ? 'is-draft' : ''} ${isToday ? 'is-today' : ''}" data-date="${s.ds}">
             <span class="cal-day">${s.d}</span>
-            ${has ? '<span class="cal-dot"></span>' : ''}
+            ${has ? `<span class="cal-dot ${isDraft ? 'draft' : ''}" title="${isDraft ? 'Borrador' : 'Publicado'}"></span>` : ''}
             ${has ? '<button class="cal-menu-btn" title="Opciones">⋮</button>' : ''}
           </div>`);
         }
+        // Botón visible si la semana tiene algo en borrador
+        const drafts = weekMon ? Array.from({ length: 7 }, (_, i) => addDaysStr(weekMon, i)).filter(ds => draftDates.has(ds)).length : 0;
+        if (drafts) html.push(`<button class="week-pub" data-weekpub="${weekMon}">📢 Publicar semana del ${dm(weekMon)} al ${dm(addDaysStr(weekMon, 6))} · ${drafts} en borrador</button>`);
       }
 
       const grid = document.getElementById('calGrid');
@@ -4673,9 +4792,16 @@
         if (menuBtn) menuBtn.addEventListener('click', (e) => { e.stopPropagation(); openDayMenu(e, ds); });
         cell.addEventListener('contextmenu', (e) => { e.preventDefault(); openDayMenu(e, ds); });
       });
+      grid.querySelectorAll('.week-pub').forEach(btn => {
+        btn.addEventListener('click', () => publishWeek(btn.dataset.weekpub, true));
+      });
       grid.querySelectorAll('.week-menu-btn').forEach(btn => {
         btn.addEventListener('click', (e) => { e.stopPropagation(); openWeekMenu(e, btn.dataset.weekmon); });
       });
+    }
+
+    async function publishWeek(weekMon, publish) {
+      if (weekMon && await setPublished(weekMon, addDaysStr(weekMon, 6), publish)) await loadMonth();
     }
 
     function goToDay(ds) {
@@ -4701,8 +4827,10 @@
       menu.dataset.date = ds;
       document.getElementById('ctxCopy').style.display = canCopy ? 'block' : 'none';
       document.getElementById('ctxPaste').style.display = canPaste ? 'block' : 'none';
+      document.getElementById('ctxPub').style.display = draftDates.has(ds) ? 'block' : 'none';
+      document.getElementById('ctxUnpub').style.display = (_pubReady && canCopy && !draftDates.has(ds)) ? 'block' : 'none';
       menu.style.display = 'block';
-      positionMenu(menu, e, 96);
+      positionMenu(menu, e, 140);
     }
     function closeDayMenu() { document.getElementById('dayCtxMenu').style.display = 'none'; }
 
@@ -4713,8 +4841,11 @@
       const menu = document.getElementById('weekCtxMenu');
       menu.dataset.weekmon = weekMon;
       document.getElementById('wkPaste').style.display = copiedWeek ? 'block' : 'none';
+      const wk = Array.from({ length: 7 }, (_, i) => addDaysStr(weekMon, i));
+      document.getElementById('wkPub').style.display = wk.some(ds => draftDates.has(ds)) ? 'block' : 'none';
+      document.getElementById('wkUnpub').style.display = (_pubReady && wk.some(ds => plannedDates.has(ds) && !draftDates.has(ds))) ? 'block' : 'none';
       menu.style.display = 'block';
-      positionMenu(menu, e, 96);
+      positionMenu(menu, e, 180);
     }
     function closeWeekMenu() { document.getElementById('weekCtxMenu').style.display = 'none'; }
 
@@ -4736,6 +4867,16 @@
       closeDayMenu();
       const day = await pasteIntoDate(ds);
       if (day) { await loadMonth(); flash('📌 Pegado en ' + fmtDateStr(ds)); }
+    });
+    for (const [id, pub] of [['ctxPub', true], ['ctxUnpub', false]]) document.getElementById(id).addEventListener('click', async () => {
+      const ds = document.getElementById('dayCtxMenu').dataset.date;
+      closeDayMenu();
+      if (await setPublished(ds, ds, pub)) await loadMonth();
+    });
+    for (const [id, pub] of [['wkPub', true], ['wkUnpub', false]]) document.getElementById(id).addEventListener('click', () => {
+      const weekMon = document.getElementById('weekCtxMenu').dataset.weekmon;
+      closeWeekMenu();
+      publishWeek(weekMon, pub);
     });
     document.getElementById('wkCopy').addEventListener('click', async () => {
       const weekMon = document.getElementById('weekCtxMenu').dataset.weekmon;
