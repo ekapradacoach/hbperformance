@@ -208,6 +208,11 @@ en el muro para revelar las 4 restantes (`.testi-more`), cambiando a "Ver menos"
 - El programa que se ve como **HBrox** es `crossfit` por dentro (slug, `mp_plan_crossfit`, `price_crossfit_ars`, `crossfit.html`). No renombrar el slug.
 - Preventa 28/12/2026 al 2/1/2027 al 50%: la calcula `crossfit.html` (bloque `HBROX-PREVENTA`) y Erika cambia el monto en MP. No bajar `price_crossfit_ars`. Pasos: `supabase/checks/hbrox_lanzamiento.md`.
 
+## Compra reconocida al volver de MP — `confirm-payment` (2026-12-28)
+- `pago-exitoso.html` → `confirm-payment` (Verify JWT OFF) → anota la suscripción en el formulario → `process-payment` da el alta. No depende del mail de la cuenta de MP.
+- Un mail = un programa: comprar otro programa con el mismo mail pasa el perfil al nuevo.
+- Si se toca `confirm-payment` o `process-payment`, correr también `supabase/tests/confirm-payment.sim.mjs`.
+
 ## Cómo trabajar
 1. Leé `CONTEXTO.md` para el estado actual.
 2. Hacé el cambio pedido respetando colores y tipografía salvo indicación contraria.

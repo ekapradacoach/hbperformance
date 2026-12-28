@@ -507,7 +507,26 @@ async function handleWebhook(req: Request, ctx: any): Promise<Response> {
       // FALLBACK: por recencia (ventana de 15 min), ver abajo.
       let pending: any = null
 
-      if (payerEmail) {
+      // SEGURO (2026-12-28): la persona volvió de MP y confirm-payment anotó esta suscripción en su formulario.
+      // No depende del mail de su cuenta de MP. Un formulario anotado para OTRA suscripción no se usa por mail ni recencia.
+      const { data: claimedRows, error: claimedErr } = await adminClient
+        .from('pending_subscriptions')
+        .select('*')
+        .eq('trial_claimed_by', mpSubscriptionId)
+        .eq('program', program)
+        .eq('is_trial', false)
+        .limit(1)
+      if (claimedErr) {
+        console.error('No se pudo leer el formulario confirmado:', claimedErr.message)
+        return json({ ok: false, error: 'No se pudo leer el formulario' }, 500)
+      }
+      if (claimedRows && claimedRows.length > 0) {
+        pending = claimedRows[0]
+        console.log('Pending confirmado por la persona al volver de MP. preapproval:', preapprovalId)
+      }
+      const free = (p: any) => !p.trial_claimed_by || String(p.trial_claimed_by) === String(mpSubscriptionId)
+
+      if (!pending && payerEmail) {
         const target = normEmail(payerEmail)
         const { data: candidates } = await adminClient
           .from('pending_subscriptions')
@@ -516,7 +535,7 @@ async function handleWebhook(req: Request, ctx: any): Promise<Response> {
           .eq('is_trial', false) // un pending de prueba nunca da de alta a una compra paga
           .order('created_at', { ascending: false })
           .limit(50)
-        pending = (candidates ?? []).find((p: any) => normEmail(p.email) === target) ?? null
+        pending = (candidates ?? []).find((p: any) => free(p) && normEmail(p.email) === target) ?? null
         if (pending) console.log('Pending matcheado por email del pagador:', payerEmail, program)
       }
 
@@ -526,13 +545,14 @@ async function handleWebhook(req: Request, ctx: any): Promise<Response> {
         // Si hay 2+ recientes es ambiguo → no se adivina (cae al chequeo de redundancia / manual de más abajo).
         const RECENT_MS = 15 * 60 * 1000
         const sinceIso = new Date(Date.now() - RECENT_MS).toISOString()
-        const { data: recents } = await adminClient
+        const { data: recentRows } = await adminClient
           .from('pending_subscriptions')
           .select('*')
           .eq('program', program)
           .eq('is_trial', false)
           .gte('created_at', sinceIso)
           .order('created_at', { ascending: false })
+        const recents = (recentRows ?? []).filter(free)
         // Varios pendings recientes del MISMO email = una sola persona que reintentó el pago y llenó el modal
         // otra vez (caso real 2026-10-15) → no es ambiguo: se toma el más reciente (recents viene DESC).
         const recentEmails = new Set((recents ?? []).map((p: any) => normEmail(p.email)))

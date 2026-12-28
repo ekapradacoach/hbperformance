@@ -356,7 +356,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
       <label for="payPhone">Teléfono <span class="pay-opt">(opcional)</span></label>
       <input type="tel" id="payPhone" autocomplete="tel">
     </div>
-    <p class="pay-note">✉️ <b>Usá el mismo mail que en tu cuenta de Mercado Pago</b>: así tu cuenta se activa sola. Si ya sos alumno y usás tu mail de siempre, este programa reemplaza al que tenías.</p>
+    <p class="pay-note">✅ Podés pagar con la cuenta de Mercado Pago que quieras. <b>Al terminar, volvé a esta página desde Mercado Pago</b> para activar tu cuenta. Si ya sos alumno y usás el mismo mail, este programa reemplaza al que tenías.</p>
     <p class="pay-note">📩 Después de pagar te llega un email de bienvenida para activar tu cuenta. Puede demorar <b>hasta 5 minutos</b> — si no lo ves, revisá la carpeta de <b>spam</b>.</p>
     <div class="pay-actions">
       <button type="button" class="btn btn-outline" id="payCancel">Cancelar</button>
@@ -419,10 +419,12 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     if (ref) tries.push(Object.assign({}, row, hasUtm ? utm : {}, { sales_ref: ref }));
     if (hasUtm) tries.push(Object.assign({}, row, utm));
     tries.push(row);
+    // El id lo pone la página para reconocer la compra al volver de MP. Si la base no lo acepta, se guarda sin él.
+    if (row.id) { var bare = Object.assign({}, row); delete bare.id; tries.push(bare); }
     var res;
     for (var i = 0; i < tries.length; i++) {
       res = await client.from('pending_subscriptions').insert(tries[i]);
-      if (!res.error) return res;
+      if (!res.error) { if (row.id && !tries[i].id) row.id = null; return res; }
     }
     return res;
   }
@@ -500,6 +502,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     btn.disabled = true; btn.textContent = 'Procesando…';
     try {
       var row = { full_name: name, email: email, phone: phone || null, program: PAY_PROGRAM };
+      try { if (crypto.randomUUID) row.id = crypto.randomUUID(); } catch (e) { /* sin id: al volver se pide el mail */ }
       var res = await hbInsertPending(sb, row, HB_UTM, HB_REF);
       if (res.error) { btn.disabled = false; btn.textContent = 'Continuar al pago →'; payErr('No se pudo continuar: ' + res.error.message); return; }
       hbTrack('Lead', { content_name: 'Fuerza para Corredores', content_ids: [PAY_PROGRAM] });
@@ -521,6 +524,9 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
         var stash = { program: PAY_PROGRAM, currency: 'ARS' };
         if (!isNaN(arsVal) && arsVal > 0) stash.value = arsVal;
         localStorage.setItem('hb_purchase', JSON.stringify(stash));
+        // Para activar la cuenta al volver de MP (pago-exitoso.html → confirm-payment)
+        if (row.id) localStorage.setItem('hb_pay', JSON.stringify({ pending_id: row.id }));
+        else localStorage.removeItem('hb_pay');
       } catch (e) { /* si falla el stash, el Purchase igual cuenta la conversión (sin value) */ }
       window.location.href = out.init_point;
     } catch (err) {

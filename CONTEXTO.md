@@ -1119,14 +1119,17 @@ No toca la semana de prueba ni el portal. Solo la etapa 0a toca `process-payment
 - **Entrenadores (2026-12-28, pedido de Erika, publicado):** la sección pasa a dos perfiles con foto propia, rol y credenciales (`hbrox-erika.jpg`; `hbrox-gonza.jpg` es de su Hyrox, con la sandbag). Datos: los que pasó Erika y los de las páginas de asesorías. `update` de `programs` corrido (1 fila).
 - **Falta:** semana tipo (Erika la manda), deployar `trial-reminders`, primera alta real, y actualizar el bot de WhatsApp (otro repo) si nombra CrossFit. Pasos en `supabase/checks/hbrox_lanzamiento.md`.
 
-### 2026-12-28 (b) — Compra de prueba de HBrox: cobro sin alta (arreglo publicado, ⏳ falta deploy de `process-payment`)
+### 2026-12-28 (b) — Compra de prueba de HBrox: cobro sin alta (✅ arreglado; el pago de prueba se devolvió y la suscripción se canceló)
 - **Caso (prueba de Erika):** pago aprobado, sin alta, sin mail y sin pago en el admin. `mp_webhook_log`: `manual_required | sin perfil ni pending`. MP avisó bien. Causa: dos formularios de HBrox con mails distintos en menos de 15 minutos y el mail de la cuenta de MP no era ninguno de los dos, así que el sistema no adivina. No se resuelve solo después.
 - **Riesgo en la preventa:** pasa lo mismo si dos personas compran casi juntas y una usa en MP otro mail que en el formulario.
 - **Decisión de Erika:** un mail = un programa. Quien quiera dos, usa dos mails.
 - **Arreglo en `process-payment`:** si compra otro programa con un mail que ya es alumno, el perfil pasa al programa nuevo (antes quedaba en el viejo), `access_from` = lunes de esta semana, se limpia `custom_price` y el mail lo dice. La suscripción vieja se cancela en MP recién después de guardar (ya era así). Vale también para asesorías.
 - **Formularios de las 3 landings:** aviso de usar el mismo mail que en MP y de que reemplaza al programa anterior.
 - **Pruebas:** process-payment 56/56 (4 casos nuevos), pagos 45/45, bajas 16/16, etapa 6 TODO OK, confirm-trial 103/103, landing-ref 42/42. No probado contra MP real.
-- **Propuesto, sin construir:** identificar la compra al volver de MP (`preapproval_id` + el formulario guardado en el navegador, como hace la semana de prueba), para no depender del mail.
+- **`process-payment` con el cambio de programa: deployado por Erika (2026-12-28).**
+- **Compra reconocida sin depender del mail de MP (✅ deployado y publicado 2026-12-28; falta una compra real):** Erika avisó que muchísimos pagan con otra cuenta. Función nueva **`confirm-payment`** (Verify JWT OFF): `pago-exitoso.html` le manda el `preapproval_id` con el que vuelve MP + el id del formulario guardado en el navegador (`localStorage.hb_pay`), o el mail del formulario si volvió en otro navegador. Verifica en MP (authorized, plan pago, creada hasta 24 h después del formulario), anota la suscripción en el formulario (`trial_claimed_by`, columna que ya existía: **sin SQL**) y le vuelve a pasar el cobro a `process-payment`, que busca primero por esa anotación. Un formulario anotado para otra compra no se usa por mail ni por recencia. Las 3 landings mandan el `id` del formulario; si la base no lo acepta, se guarda sin él.
+- **Pruebas:** `confirm-payment.sim.mjs` 26/26 con las dos funciones reales (caso real, dos compras cruzadas, sin duplicar, otro navegador, cobro que tarda, etc.); process-payment 56/56, pagos 45/45, bajas 16/16, etapa 6 TODO OK, landing-ref 42/42; páginas en el navegador con respuestas simuladas. Sin probar contra MP real.
+- **Queda igual que antes:** quien paga y no vuelve a la página depende del mail de MP o de ser el único formulario de los últimos 15 minutos.
 
 ## Mantenimiento / pendientes
 Lo que no bloquea la Fase 2 ni arriesga a los alumnos actuales. Una línea y su prioridad.

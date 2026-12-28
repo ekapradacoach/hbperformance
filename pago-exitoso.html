@@ -136,6 +136,12 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     h1 { font-size: 1.65rem; }
     .success-icon { font-size: 3.8rem; }
   }
+  .act { background: rgba(245,168,0,0.08); border: 1px solid rgba(245,168,0,0.45); border-radius: 10px; padding: 16px 18px; margin: 0 0 20px; line-height: 1.5; }
+  .act[hidden], .act [hidden] { display: none; }
+  .act-ok { border-color: rgba(76,174,127,0.6); background: rgba(76,174,127,0.1); }
+  .act-warn { border-color: rgba(231,76,60,0.6); background: rgba(231,76,60,0.1); }
+  .act input { width: 100%; box-sizing: border-box; margin: 12px 0 10px; padding: 12px 14px; font: inherit; color: #fff; background: #0D0D0D; border: 1px solid #333; border-radius: 8px; }
+  .act button { width: 100%; padding: 12px; font: inherit; font-weight: 800; color: #0A0A0A; background: #F5A800; border: 0; border-radius: 8px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -148,6 +154,14 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
 
     <div class="success-icon">✅</div>
     <h1>¡Gracias por <span class="accent">suscribirte</span>!</h1>
+    <!-- Activación de la cuenta al volver de Mercado Pago (confirm-payment). Sin preapproval_id en la dirección no se muestra. -->
+    <div class="act" id="act" hidden>
+      <p id="actText">Estamos activando tu cuenta… no cierres esta página.</p>
+      <div id="actForm" hidden>
+        <input type="email" id="actEmail" autocomplete="email" placeholder="tu@mail.com" aria-label="Mail que pusiste en el formulario">
+        <button type="button" id="actBtn">Activar mi cuenta</button>
+      </div>
+    </div>
     <p class="success-text">En unos minutos vas a recibir un email en tu casilla con el link para activar tu cuenta y acceder a tu portal de entrenamiento. Puede demorar <b>hasta 5 minutos</b>.</p>
     <p class="success-note">Si no lo ves en tu bandeja de entrada, revisá la carpeta de <b>spam</b>.</p>
 
@@ -170,6 +184,60 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
         const wa = document.getElementById('waHelp');
         if (wa && num) wa.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent('Hola! Acabo de suscribirme y tengo una duda.');
       } catch (e) { /* silencioso: si falla, el botón queda sin número (raro: se acaba de pagar vía Supabase) */ }
+    })();
+  </script>
+
+  <script>
+    // ---------- Activar la cuenta sin depender del mail de Mercado Pago (2026-12-28) ----------
+    (function () {
+      var box = document.getElementById('act'), text = document.getElementById('actText'), form = document.getElementById('actForm');
+      var id = (new URLSearchParams(location.search).get('preapproval_id') || '').trim();
+      if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return;   // sin id: queda la página de siempre
+      var DELAYS = [3000, 6000, 10000, 15000, 20000];
+      function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      function done() {
+        box.className = 'act act-ok'; form.hidden = true;
+        text.innerHTML = '✅ <b>¡Tu cuenta está lista!</b> Te mandamos un mail para entrar al portal. Si no lo ves, revisá spam.';
+        try { localStorage.setItem('hb_pay_done', id); localStorage.removeItem('hb_pay'); } catch (e) {}
+      }
+      function askEmail(msg) { box.className = 'act'; text.textContent = msg; form.hidden = false; }
+      function help() {
+        form.hidden = true; box.className = 'act act-warn';
+        text.textContent = 'Recibimos tu pago, pero no pudimos activar tu cuenta sola. Escribinos por WhatsApp y la activamos nosotros.';
+      }
+      async function confirm(payload) {
+        form.hidden = true; box.className = 'act';
+        text.textContent = 'Estamos activando tu cuenta… no cierres esta página.';
+        for (var i = 0; i <= DELAYS.length; i++) {
+          var out = null;
+          try {
+            var fn = await sb.functions.invoke('confirm-payment', { body: Object.assign({ preapproval_id: id }, payload) });
+            out = fn && !fn.error ? fn.data : null;
+          } catch (e) { /* sin conexión: se reintenta */ }
+          if (out && out.ok) return 'ok';
+          if (out && !out.retry) return 'no';
+          if (i < DELAYS.length) await new Promise(function (r) { setTimeout(r, DELAYS[i]); });
+        }
+        return 'no';
+      }
+      box.hidden = false;
+      if (get('hb_pay_done') === id) { done(); return; }
+      var stash = null;
+      try { stash = JSON.parse(get('hb_pay') || 'null'); } catch (e) {}
+      var tries = 0;
+      document.getElementById('actBtn').addEventListener('click', async function () {
+        var mail = document.getElementById('actEmail').value.trim();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { text.textContent = 'Ingresá un mail válido.'; return; }
+        tries++;
+        if (await confirm({ email: mail }) === 'ok') { done(); return; }
+        if (tries >= 3) help(); else askEmail('No encontramos ese mail. Fijate que sea el mismo que pusiste en el formulario.');
+      });
+      (async function () {
+        if (stash && stash.pending_id) {
+          if (await confirm({ pending_id: stash.pending_id }) === 'ok') { done(); return; }
+        }
+        askEmail('Último paso: escribí el mail que pusiste en el formulario para activar tu cuenta.');
+      })();
     })();
   </script>
 
