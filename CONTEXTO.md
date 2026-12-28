@@ -1119,6 +1119,15 @@ No toca la semana de prueba ni el portal. Solo la etapa 0a toca `process-payment
 - **Entrenadores (2026-12-28, pedido de Erika, publicado):** la sección pasa a dos perfiles con foto propia, rol y credenciales (`hbrox-erika.jpg`; `hbrox-gonza.jpg` es de su Hyrox, con la sandbag). Datos: los que pasó Erika y los de las páginas de asesorías. `update` de `programs` corrido (1 fila).
 - **Falta:** semana tipo (Erika la manda), deployar `trial-reminders`, primera alta real, y actualizar el bot de WhatsApp (otro repo) si nombra CrossFit. Pasos en `supabase/checks/hbrox_lanzamiento.md`.
 
+### 2026-12-28 (b) — Compra de prueba de HBrox: cobro sin alta (arreglo publicado, ⏳ falta deploy de `process-payment`)
+- **Caso (prueba de Erika):** pago aprobado, sin alta, sin mail y sin pago en el admin. `mp_webhook_log`: `manual_required | sin perfil ni pending`. MP avisó bien. Causa: dos formularios de HBrox con mails distintos en menos de 15 minutos y el mail de la cuenta de MP no era ninguno de los dos, así que el sistema no adivina. No se resuelve solo después.
+- **Riesgo en la preventa:** pasa lo mismo si dos personas compran casi juntas y una usa en MP otro mail que en el formulario.
+- **Decisión de Erika:** un mail = un programa. Quien quiera dos, usa dos mails.
+- **Arreglo en `process-payment`:** si compra otro programa con un mail que ya es alumno, el perfil pasa al programa nuevo (antes quedaba en el viejo), `access_from` = lunes de esta semana, se limpia `custom_price` y el mail lo dice. La suscripción vieja se cancela en MP recién después de guardar (ya era así). Vale también para asesorías.
+- **Formularios de las 3 landings:** aviso de usar el mismo mail que en MP y de que reemplaza al programa anterior.
+- **Pruebas:** process-payment 56/56 (4 casos nuevos), pagos 45/45, bajas 16/16, etapa 6 TODO OK, confirm-trial 103/103, landing-ref 42/42. No probado contra MP real.
+- **Propuesto, sin construir:** identificar la compra al volver de MP (`preapproval_id` + el formulario guardado en el navegador, como hace la semana de prueba), para no depender del mail.
+
 ## Mantenimiento / pendientes
 Lo que no bloquea la Fase 2 ni arriesga a los alumnos actuales. Una línea y su prioridad.
 - Baja: copiar los UTM del pending al perfil en el alta (hoy se pierden al borrar el pending): permitiría CAC y ROAS por anuncio. Toca `process-payment`.

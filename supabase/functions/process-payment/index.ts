@@ -125,6 +125,8 @@ const corsHeaders = {
 }
 const MP_API = 'https://api.mercadopago.com'
 const PROGRAMS = ['crossfit', 'hybrid', 'corredores']
+// Nombre visible (el slug 'crossfit' se vende como HBrox desde el 2026-12-28)
+const PROGRAM_NAMES: Record<string, string> = { crossfit: 'HBrox', hybrid: 'Hybrid Evolution', corredores: 'Fuerza para Corredores' }
 
 // Datos del aviso en curso para mp_webhook_log, por cliente de Supabase (uno por aviso): así registerMpPayment
 // anota el resultado sin cambiar su firma, y dos avisos simultáneos no se mezclan.
@@ -580,7 +582,7 @@ async function handleWebhook(req: Request, ctx: any): Promise<Response> {
       // ¿El usuario ya existe?
       const { data: existingProfile } = await adminClient
         .from('profiles')
-        .select('id, subscription_status, subscription_end, payment_grace_until, mp_subscription_id')
+        .select('id, program, subscription_status, subscription_end, payment_grace_until, mp_subscription_id')
         .eq('email', email)
         .maybeSingle()
 
@@ -593,11 +595,15 @@ async function handleWebhook(req: Request, ctx: any): Promise<Response> {
         // (cambio de tarjeta / programa / duplicado) conserva el suyo.
         const returning = isReturningAthlete(existingProfile)
         const oldSubId = existingProfile.mp_subscription_id
+        // Un mail = un programa (decisión de Erika, 2026-12-28): si compra OTRO programa con el mismo mail, el perfil se pasa
+        // al nuevo. La planificación arranca el lunes de esta semana y el precio propio del programa anterior se limpia.
+        const programChanged = existingProfile.program !== program
 
         const { error: reactivateError } = await adminClient
           .from('profiles')
           .update({
-            ...(returning ? { access_from: arMondayStr() } : {}),
+            ...(returning || programChanged ? { access_from: arMondayStr() } : {}),
+            ...(programChanged ? { program, custom_price: null } : {}),
             subscription_status: 'active',
             mp_subscription_id: mpSubscriptionId,
             subscription_start: new Date().toISOString().split('T')[0],
@@ -655,9 +661,11 @@ async function handleWebhook(req: Request, ctx: any): Promise<Response> {
               body: JSON.stringify({
                 from: 'HB Performance <noreply@hbperformance.fit>',
                 to: email,
-                subject: 'Tu suscripción fue reactivada',
+                subject: programChanged ? `Ya sos parte de ${PROGRAM_NAMES[program] ?? 'tu nuevo programa'}` : 'Tu suscripción fue reactivada',
                 html: `<p>¡Hola${firstName ? ' ' + firstName : ''}!</p>
-<p>Tu suscripción a <strong>HB Performance</strong> se reactivó. ¡Ya podés volver a entrenar! 💪</p>
+${programChanged
+  ? `<p>Tu suscripción a <strong>${PROGRAM_NAMES[program] ?? 'tu nuevo programa'}</strong> ya está activa. Reemplaza al programa que tenías con este mail. 💪</p>`
+  : `<p>Tu suscripción a <strong>HB Performance</strong> se reactivó. ¡Ya podés volver a entrenar! 💪</p>`}
 <p>Entrá a tu portal con <strong>tu mismo usuario y contraseña de siempre</strong>:</p>
 <p><a href="https://hbperformance.fit/app/login.html">https://hbperformance.fit/app/login.html</a></p>
 <p>Si no te acordás la contraseña, desde esa misma pantalla podés recuperarla.</p>

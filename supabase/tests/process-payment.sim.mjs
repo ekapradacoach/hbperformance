@@ -147,6 +147,15 @@ const cases = [
     expect: { profiles: { ana: ['active', 'sub-nueva', OLD] }, pendings: [], calls: ['MP-cancela:sub-ana'] } },
   { name: 'Cancelada con días pagos: conserva access_from', profiles: [profile('ana', { subscription_status: 'cancelled', subscription_end: date(5), access_from: OLD })], pendings: [pending('ana', 3)], event: preapprovalEvent('sub-nueva'),
     expect: { profiles: { ana: ['active', 'sub-nueva', OLD] }, pendings: [], calls: ['MP-cancela:sub-ana'] } },
+  // Un mail = un programa (2026-12-28): comprar otro programa con el mismo mail pasa el perfil al nuevo.
+  { name: 'Cambio de programa: activa de Hybrid compra HBrox (cobro con su mail)', profiles: [profile('ana', { access_from: OLD, custom_price: 30000 })], pendings: [pending('ana', 3, { program: 'crossfit' })], mp: { ...approved('sub-nueva', 'ana@example.test'), plan: 'plan-c' }, event: invoiceEvent,
+    expect: { httpStatus: 200, profiles: { ana: ['active', 'sub-nueva', monday] }, programs: { ana: ['crossfit', null] }, paymentPrograms: ['crossfit'], pendings: [], calls: ['MP-cancela:sub-ana'], payments: 1 } },
+  { name: 'Cambio de programa: alumna manual (sin suscripción de MP): nada que cancelar', profiles: [profile('ana', { mp_subscription_id: null })], pendings: [pending('ana', 3, { program: 'crossfit' })], mp: { ...approved('sub-nueva', 'ana@example.test'), plan: 'plan-c' }, event: invoiceEvent,
+    expect: { httpStatus: 200, profiles: { ana: ['active', 'sub-nueva', monday] }, programs: { ana: ['crossfit', null] }, pendings: [], calls: [], payments: 1 } },
+  { name: 'Mismo programa: conserva programa y precio propio', profiles: [profile('ana', { access_from: OLD, custom_price: 30000 })], pendings: [pending('ana', 3)], event: preapprovalEvent('sub-nueva'),
+    expect: { profiles: { ana: ['active', 'sub-nueva', OLD] }, programs: { ana: ['hybrid', 30000] }, pendings: [], calls: ['MP-cancela:sub-ana'] } },
+  { name: 'Cambio de programa: si no se guarda el perfil, no se cancela la suscripción vieja', failWrite: 'profiles', profiles: [profile('ana', { access_from: OLD })], pendings: [pending('ana', 3, { program: 'crossfit' })], mp: { ...approved('sub-nueva', 'ana@example.test'), plan: 'plan-c' }, event: invoiceEvent,
+    expect: { httpStatus: 500, profiles: { ana: ['active', 'sub-ana', OLD] }, programs: { ana: ['hybrid', null] }, pendings: ['ana'], calls: [], payments: 0 } },
   { name: 'Baja en admin, sub vieja viva + pending propio: no reactiva con la sub vieja', profiles: [profile('ana', { subscription_status: 'cancelled', subscription_end: date(-5) })], pendings: [pending('ana', 3)], event: preapprovalEvent('sub-ana'),
     expect: { status: 'already_provisioned', profiles: { ana: ['cancelled', 'sub-ana', null] }, pendings: ['ana'], calls: [] } },
   { name: 'Dos pendings de personas distintas, sin email: alta manual', profiles: [], pendings: [pending('lucia', 3), pending('sofia', 4)], event: preapprovalEvent('sub-new'),
@@ -254,7 +263,7 @@ try {
   await import(pathToFileURL(js).href);
 
   for (const c of cases) {
-    db = { profiles: c.profiles.map(p => ({ ...p })), pending_subscriptions: c.pendings.map(p => ({ ...p })), payments: [], site_config: [{ key: 'mp_plan_hybrid', value: 'plan-h' }, { key: 'mp_trial_plan_crossfit', value: 'plan-t' }], authUsers: new Set() };
+    db = { profiles: c.profiles.map(p => ({ ...p })), pending_subscriptions: c.pendings.map(p => ({ ...p })), payments: [], site_config: [{ key: 'mp_plan_hybrid', value: 'plan-h' }, { key: 'mp_plan_crossfit', value: 'plan-c' }, { key: 'mp_trial_plan_crossfit', value: 'plan-t' }], authUsers: new Set() };
     mp = { invoices: {}, payments: {}, ...c.mp };
     calls = [];
     // Simula un error de la base en todas las lecturas de esa tabla durante este caso
@@ -268,6 +277,8 @@ try {
         httpStatus: r.status, status: body.status,
         profiles: Object.fromEntries(db.profiles.map(p => [user(p.email), [p.subscription_status, p.mp_subscription_id, p.access_from ?? null]])),
         profileIds: db.profiles.map(p => p.id),
+        programs: Object.fromEntries(db.profiles.map(p => [user(p.email), [p.program, p.custom_price ?? null]])),
+        paymentPrograms: db.payments.map(p => p.program),
         pendings: db.pending_subscriptions.map(p => user(p.email)).sort(),
         calls,
         payments: db.payments.length,
