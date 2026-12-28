@@ -14,7 +14,8 @@ con CSS y JS embebidos. Funciona offline salvo las fuentes de Google Fonts.
 ```
 HB Performance/
 ├── index.html                ← landing principal (hero, programas, asesorías, testimonios)
-├── crossfit.html             ← sub-página programa CrossFit ✅
+├── hbrox.html                ← sub-página programa HBrox (ex CrossFit; slug interno `crossfit`) ✅
+├── crossfit.html             ← solo redirige a hbrox.html conservando utm_* y ref (links viejos)
 ├── hybrid.html               ← sub-página programa Hybrid Evolution ✅
 ├── fuerza-corredores.html    ← sub-página programa Fuerza para Corredores ✅
 ├── asesoria-erika.html       ← página asesoría Erika Prada ✅
@@ -205,8 +206,8 @@ en el muro para revelar las 4 restantes (`.testi-more`), cambiando a "Ver menos"
 - Antes de deployar las funciones del ebook, correr `supabase/tests/ebook.sim.mjs`.
 
 ## HBrox = `crossfit` (2026-12-22)
-- El programa que se ve como **HBrox** es `crossfit` por dentro (slug, `mp_plan_crossfit`, `price_crossfit_ars`, `crossfit.html`). No renombrar el slug.
-- Preventa 28/12/2026 al 2/1/2027 al 50%: la calcula `crossfit.html` (bloque `HBROX-PREVENTA`) y Erika cambia el monto en MP. No bajar `price_crossfit_ars`. Pasos: `supabase/checks/hbrox_lanzamiento.md`.
+- El programa que se ve como **HBrox** es `crossfit` por dentro (slug, `mp_plan_crossfit`, `price_crossfit_ars`). La página es `hbrox.html`; `crossfit.html` solo redirige: no borrarla. No renombrar el slug.
+- Preventa 28/12/2026 al 2/1/2027 al 50%: la calcula `hbrox.html` (bloque `HBROX-PREVENTA`) y Erika cambia el monto en MP. No bajar `price_crossfit_ars`. Pasos: `supabase/checks/hbrox_lanzamiento.md`.
 
 ## Compra reconocida al volver de MP — `confirm-payment` (2026-12-28)
 - `pago-exitoso.html` → `confirm-payment` (Verify JWT OFF) → anota la suscripción en el formulario → `process-payment` da el alta. No depende del mail de la cuenta de MP.

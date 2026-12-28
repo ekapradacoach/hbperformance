@@ -1,7 +1,7 @@
 // ============================================================================
 // Simulación del código de venta (?ref=V123) en las landings, con el código REAL de las páginas.
 // Toma los bloques HB-REF (leer el ref del link) y HB-REF-INSERT (guardar el pending) de fuerza-corredores.html,
-// hybrid.html, crossfit.html y prueba.html, y los corre con el navegador y Supabase simulados. Datos ficticios.
+// hybrid.html, hbrox.html y prueba.html, y los corre con el navegador y Supabase simulados. Datos ficticios.
 //
 // Correr desde la raíz del repo:  node supabase/tests/landing-ref.sim.mjs
 // Sale con código 1 si algún caso falla.
@@ -12,7 +12,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const LANDINGS = ['fuerza-corredores.html', 'hybrid.html', 'crossfit.html'];
+const LANDINGS = ['fuerza-corredores.html', 'hybrid.html', 'hbrox.html'];
 const block = (src, tag) => {
   const m = src.match(new RegExp(`/\\* ${tag} \\*/([\\s\\S]*?)/\\* /${tag} \\*/`));
   return m ? m[1] : null;
@@ -54,6 +54,18 @@ async function runInsert(code, row, utm, ref, reject) {
 const pages = Object.fromEntries([...LANDINGS, 'prueba.html'].map(f => [f, readFileSync(path.join(root, f), 'utf8')]));
 const refBlocks = Object.fromEntries(Object.entries(pages).map(([f, s]) => [f, block(s, 'HB-REF')]));
 const insBlocks = Object.fromEntries(LANDINGS.map(f => [f, block(pages[f], 'HB-REF-INSERT')]));
+
+console.log('Validación del mail del formulario (bloque HB-MAIL)');
+{
+  const mails = LANDINGS.map(f => block(pages[f], 'HB-MAIL'));
+  ok('El bloque HB-MAIL está y es igual en las 3 landings', mails.every(Boolean) && new Set(mails.map(s => s.replace(/\r/g, ''))).size === 1);
+  const ctx = {}; vm.createContext(ctx);
+  vm.runInContext(mails[0] + '\n;globalThis.v = m => { const c = hbCleanEmail(m); return hbValidEmail(c) ? c : null; };', ctx);
+  for (const [m, want] of [['ana@example.test', 'ana@example.test'], ['Ana.Perez+hbrox@Example.com.ar', 'Ana.Perez+hbrox@Example.com.ar'], ["o'neil_1-2@mail-x.co", "o'neil_1-2@mail-x.co"],
+    [' ana@example.test ', 'ana@example.test'], ['ana@\u200Bexample.test', 'ana@example.test'], ['\uFEFFana@example.test', 'ana@example.test'], ['ana @example.test', 'ana@example.test']]) ok('acepta ' + JSON.stringify(m), ctx.v(m) === want, ctx.v(m));
+  for (const m of ['', 'ana', 'ana@example', 'ana@example.test.', 'ana@example,com.ar', 'ana@example..test', 'ana..p@example.test', '.ana@example.test', 'ana.@example.test', 'aná@example.test', 'ana@exámple.test', 'ana@@example.test', 'ana@example.test,', '<ana@example.test>', 'ana@-example.test', 'ana@example.t']) ok('rechaza ' + JSON.stringify(m), ctx.v(m) === null, ctx.v(m));
+  for (const f of LANDINGS) ok(f + ': submitPay usa la validación nueva', /var email = hbCleanEmail\(/.test(pages[f]) && /if \(!hbValidEmail\(email\)\)/.test(pages[f]));
+}
 
 console.log('Bloques en las páginas');
 for (const f of Object.keys(pages)) ok(`${f}: tiene el bloque HB-REF`, !!refBlocks[f]);

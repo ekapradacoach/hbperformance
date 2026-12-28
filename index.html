@@ -643,7 +643,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
       </div>
       <div class="cards-grid">
         <!-- HBrox (reemplaza a CrossFit, 2026-12-18): preventa del 28/12/2026 al 2/1/2027. Cuenta regresiva al inicio
-             de la preventa y, durante la preventa, a su cierre. La página es crossfit.html y por dentro el programa sigue siendo crossfit. -->
+             de la preventa y, durante la preventa, a su cierre. La página es hbrox.html y por dentro el programa sigue siendo crossfit. -->
         <article class="program-card fade-in" id="hyroxCard">
           <div class="card-cover-wrap">
             <img class="card-cover" src="images/card-hbrox.jpg" alt="HBrox: dos atletas en estocada con sandbag">
@@ -879,13 +879,13 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
         target = PRESALE_END;
         if (pill) pill.textContent = 'Preventa abierta hasta el 2/1';
         if (title) title.textContent = 'La preventa termina en';
-        if (cta) { cta.textContent = 'Quiero la preventa →'; cta.href = 'crossfit.html'; cta.removeAttribute('target'); }
+        if (cta) { cta.textContent = 'Quiero la preventa →'; cta.href = 'hbrox.html'; cta.removeAttribute('target'); }
       } else {
         // Terminó la preventa: sin cuenta regresiva, la card lleva a la página del programa
         box.style.display = 'none';
         if (title) title.style.display = 'none';
         if (pill) pill.textContent = '¡Ya disponible!';
-        if (cta) { cta.textContent = 'Ver programa →'; cta.href = 'crossfit.html'; cta.removeAttribute('target'); }
+        if (cta) { cta.textContent = 'Ver programa →'; cta.href = 'hbrox.html'; cta.removeAttribute('target'); }
         if (timer) clearInterval(timer);
         return;
       }

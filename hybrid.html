@@ -176,6 +176,13 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     .nav-links li { width: 100%; text-align: center; }
     .nav-links a { display: block; padding: 18px 0; border-top: 1px solid rgba(255,255,255,0.05); }
   }
+  .pay-confirm { display: none; text-align: center; background: #0D0D0D; border: 2px solid var(--accent); border-radius: 10px; padding: 16px 14px; margin-top: 16px; line-height: 1.5; }
+  .pay-confirm.show { display: block; }
+  .pay-card.confirming > *:not(.pay-confirm) { display: none !important; }   /* al confirmar se ve solo el mail */
+  .pay-card.confirming .pay-confirm { margin-top: 0; }
+  .pay-confirm b { display: block; color: var(--accent); font-size: 1.2rem; margin: 8px 0; overflow-wrap: anywhere; }
+  .pay-confirm-actions { display: flex; gap: 10px; margin-top: 14px; }
+  .pay-confirm-actions .btn { flex: 1; padding: 12px 8px; font-size: 0.85rem; }
 </style>
 </head>
 <body>
@@ -383,7 +390,17 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     </div>
     <p class="pay-note">✅ Podés pagar con la cuenta de Mercado Pago que quieras. <b>Al terminar, volvé a esta página desde Mercado Pago</b> para activar tu cuenta. Si ya sos alumno y usás el mismo mail, este programa reemplaza al que tenías.</p>
     <p class="pay-note">📩 Después de pagar te llega un email de bienvenida para activar tu cuenta. Puede demorar <b>hasta 5 minutos</b> — si no lo ves, revisá la carpeta de <b>spam</b>.</p>
-    <div class="pay-actions">
+    <!-- Confirmar el mail antes de pagar: un mail con una letra de menos deja a la persona sin acceso -->
+    <div class="pay-confirm" id="payConfirm" role="alert">
+      <span>Tu acceso va a llegar a este mail:</span>
+      <b id="payConfirmEmail"></b>
+      <span>Leelo con atención. ¿Está bien escrito?</span>
+      <div class="pay-confirm-actions">
+        <button type="button" class="btn btn-outline" id="payConfirmNo">Corregir</button>
+        <button type="button" class="btn btn-filled" id="payConfirmYes">Sí, ir a pagar →</button>
+      </div>
+    </div>
+    <div class="pay-actions" id="payActions">
       <button type="button" class="btn btn-outline" id="payCancel">Cancelar</button>
       <button type="button" class="btn btn-filled" id="payContinue">Continuar al pago →</button>
     </div>
@@ -464,7 +481,19 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     hbTrack('InitiateCheckout', Object.assign({ content_name: 'Hybrid Evolution', content_ids: [PAY_PROGRAM] }, hbPrice()));
     setTimeout(function () { document.getElementById('payName').focus(); }, 50);
   }
-  function closePayModal() { payModal.classList.remove('show'); }
+  function closePayModal() { payModal.classList.remove('show'); hidePayConfirm(); }
+  // Paso de confirmación del mail
+  var emailConfirmed = null;
+  function hidePayConfirm() {
+    document.getElementById('payConfirm').classList.remove('show');
+    document.querySelector('.pay-card').classList.remove('confirming');
+  }
+  function askPayConfirm(email) {
+    document.getElementById('payConfirmEmail').textContent = email;
+    document.getElementById('payConfirm').classList.add('show');
+    document.querySelector('.pay-card').classList.add('confirming');
+    payModal.scrollTop = 0;
+  }
   function payErr(msg) { var e = document.getElementById('payError'); e.textContent = msg; e.classList.add('show'); }
 
   // El botón "Suscribirme (ARS)" ya NO va directo a MP: abre el modal
@@ -504,7 +533,16 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     var v = this.value.trim();
     if (v) checkEmailTypo(v);
   });
-  document.getElementById('payEmail').addEventListener('input', hideEmailSuggest);
+  document.getElementById('payEmail').addEventListener('input', function () { hideEmailSuggest(); hidePayConfirm(); });
+  document.getElementById('payConfirmNo').addEventListener('click', function () {
+    hidePayConfirm();
+    document.getElementById('payEmail').focus();
+  });
+  document.getElementById('payConfirmYes').addEventListener('click', function () {
+    emailConfirmed = document.getElementById('payConfirmEmail').textContent;
+    hidePayConfirm();
+    submitPay();
+  });
   document.getElementById('paySuggestYes').addEventListener('click', function () {
     var inp = document.getElementById('payEmail');
     inp.value = document.getElementById('paySuggestEmail').textContent;
@@ -512,17 +550,28 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     inp.focus();
   });
   document.getElementById('paySuggestNo').addEventListener('click', function () {
-    emailTypoOk = document.getElementById('payEmail').value.trim();
+    emailTypoOk = hbCleanEmail(document.getElementById('payEmail').value);
     hideEmailSuggest();
   });
 
+  // Mail: saca espacios y caracteres invisibles (al pegar o autocompletar) y exige el mismo formato que Supabase.
+  // Un mail que Supabase rechaza deja el pago cobrado y sin cuenta (caso real 2026-12-28).
+  /* HB-MAIL */
+  function hbCleanEmail(v) { return String(v == null ? '' : v).replace(/[\s\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g, ''); }
+  function hbValidEmail(v) {
+    if (v.length > 254 || v.indexOf('..') !== -1) return false;
+    return /^[a-zA-Z0-9!#$%&'*+\/=?^_`{|}~-]+(\.[a-zA-Z0-9!#$%&'*+\/=?^_`{|}~-]+)*@([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/.test(v);
+  }
+  /* /HB-MAIL */
+
   async function submitPay() {
     var name = document.getElementById('payName').value.trim();
-    var email = document.getElementById('payEmail').value.trim();
+    var email = hbCleanEmail(document.getElementById('payEmail').value);
     var phone = document.getElementById('payPhone').value.trim();
     if (!name) { payErr('Ingresá tu nombre completo.'); return; }
-    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { payErr('Ingresá un email válido.'); return; }
+    if (!hbValidEmail(email)) { payErr('Ese mail tiene un error. Fijate que no tenga comas, acentos ni puntos de más.'); return; }
     if (checkEmailTypo(email)) return; // sugerencia de typo pendiente: corregir o confirmar antes de pagar
+    if (email !== emailConfirmed) { askPayConfirm(email); return; } // la persona lee y confirma su mail
     var btn = document.getElementById('payContinue');
     btn.disabled = true; btn.textContent = 'Procesando…';
     try {
@@ -550,7 +599,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
         if (!isNaN(arsVal) && arsVal > 0) stash.value = arsVal;
         localStorage.setItem('hb_purchase', JSON.stringify(stash));
         // Para activar la cuenta al volver de MP (pago-exitoso.html → confirm-payment)
-        if (row.id) localStorage.setItem('hb_pay', JSON.stringify({ pending_id: row.id }));
+        if (row.id) localStorage.setItem('hb_pay', JSON.stringify({ pending_id: row.id, email: email }));
         else localStorage.removeItem('hb_pay');
       } catch (e) { /* si falla el stash, el Purchase igual cuenta la conversión (sin value) */ }
       window.location.href = out.init_point;

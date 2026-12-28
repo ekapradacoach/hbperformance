@@ -141,6 +141,8 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
   .act-ok { border-color: rgba(76,174,127,0.6); background: rgba(76,174,127,0.1); }
   .act-warn { border-color: rgba(231,76,60,0.6); background: rgba(231,76,60,0.1); }
   .act input { width: 100%; box-sizing: border-box; margin: 12px 0 10px; padding: 12px 14px; font: inherit; color: #fff; background: #0D0D0D; border: 1px solid #333; border-radius: 8px; }
+  .act-bad { margin: 8px 0 0; font-size: 0.88rem; opacity: 0.85; }
+  #actTo { font-weight: 700; overflow-wrap: anywhere; }
   .act button { width: 100%; padding: 12px; font: inherit; font-weight: 800; color: #0A0A0A; background: #F5A800; border: 0; border-radius: 8px; cursor: pointer; }
 </style>
 </head>
@@ -195,10 +197,17 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
       if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return;   // sin id: queda la página de siempre
       var DELAYS = [3000, 6000, 10000, 15000, 20000];
       function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-      function done() {
+      // El mail se muestra para que, si está mal escrito, se note enseguida
+      function done(mail) {
         box.className = 'act act-ok'; form.hidden = true;
-        text.innerHTML = '✅ <b>¡Tu cuenta está lista!</b> Te mandamos un mail para entrar al portal. Si no lo ves, revisá spam.';
-        try { localStorage.setItem('hb_pay_done', id); localStorage.removeItem('hb_pay'); } catch (e) {}
+        text.innerHTML = '✅ <b>¡Tu cuenta está lista!</b> Te mandamos un mail para entrar al portal<span id="actTo"></span>. Si no lo ves, revisá spam.';
+        if (mail) {
+          document.getElementById('actTo').textContent = ' a ' + mail;
+          var bad = document.createElement('p');
+          bad.className = 'act-bad'; bad.textContent = '¿Está mal escrito? Escribinos por WhatsApp y lo corregimos.';
+          text.after(bad);
+        }
+        try { localStorage.setItem('hb_pay_done', id); localStorage.setItem('hb_pay_mail', mail || ''); localStorage.removeItem('hb_pay'); } catch (e) {}
       }
       function askEmail(msg) { box.className = 'act'; text.textContent = msg; form.hidden = false; }
       function help() {
@@ -221,7 +230,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
         return 'no';
       }
       box.hidden = false;
-      if (get('hb_pay_done') === id) { done(); return; }
+      if (get('hb_pay_done') === id) { done(get('hb_pay_mail')); return; }
       var stash = null;
       try { stash = JSON.parse(get('hb_pay') || 'null'); } catch (e) {}
       var tries = 0;
@@ -229,12 +238,12 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
         var mail = document.getElementById('actEmail').value.trim();
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { text.textContent = 'Ingresá un mail válido.'; return; }
         tries++;
-        if (await confirm({ email: mail }) === 'ok') { done(); return; }
+        if (await confirm({ email: mail }) === 'ok') { done(mail); return; }
         if (tries >= 3) help(); else askEmail('No encontramos ese mail. Fijate que sea el mismo que pusiste en el formulario.');
       });
       (async function () {
         if (stash && stash.pending_id) {
-          if (await confirm({ pending_id: stash.pending_id }) === 'ok') { done(); return; }
+          if (await confirm({ pending_id: stash.pending_id }) === 'ok') { done(stash.email); return; }
         }
         askEmail('Último paso: escribí el mail que pusiste en el formulario para activar tu cuenta.');
       })();
