@@ -300,16 +300,21 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
   .prog-media.media-3 img:first-child { grid-column: 1 / -1; }
   .hb-extra { margin-top: 72px; }
   .hb-extra h2 { font-size: 1.8rem; margin-bottom: 16px; }
-  .coaches { display: grid; grid-template-columns: 1.1fr 1fr; gap: 36px; align-items: center; }
-  .coaches img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; display: block; }
-  .coaches p { color: var(--text-secondary); margin-bottom: 12px; }
+  .team-lead { color: var(--text-secondary); font-size: 1.05rem; max-width: 720px; margin-bottom: 26px; }
+  .team { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .team-card { background: var(--bg-alt); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .team-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: center 25%; display: block; }
+  .team-body { padding: 24px; }
+  .team-body h3 { font-size: 1.4rem; margin-bottom: 4px; }
+  .team-body p { color: var(--text-secondary); margin-bottom: 18px; }
+  .team-body .team-role { color: var(--accent); font-weight: 700; font-size: 0.92rem; margin-bottom: 14px; }
   .hb-extra .races-h { margin-top: 56px; }
   .races { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .races div { background: var(--bg-alt); border-left: 3px solid var(--accent); border-radius: 8px; padding: 18px 20px; }
   .races b { display: block; color: var(--accent); font-size: 1.15rem; font-weight: 800; }
   .races span { color: var(--text-secondary); }
   .races-note { color: var(--text-secondary); font-size: 0.82rem; margin-top: 12px; }
-  @media (max-width: 768px) { .coaches { grid-template-columns: 1fr; gap: 20px; } .races { grid-template-columns: 1fr; } }
+  @media (max-width: 768px) { .team { grid-template-columns: 1fr; } .races { grid-template-columns: 1fr; } }
   .faq { margin-top: 64px; max-width: 820px; }
   .faq h2 { font-size: 1.8rem; margin-bottom: 18px; }
   .faq details { border-bottom: 1px solid #2A2A2A; }
@@ -444,13 +449,35 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     </div>
 
     <div class="container hb-extra fade-in">
-      <div class="coaches">
-        <img src="images/hbrox-coaches.jpg" alt="Erika Prada y Gonza Gonda entrenando con corebags">
-        <div>
-          <h2>Quiénes te <span class="accent">entrenan</span></h2>
-          <p>Somos Erika Prada y Gonza Gonda. Trabajamos como entrenadores hace unos 5 años y seguimos capacitándonos todo el tiempo. Erika estudia la Licenciatura en Actividad Física.</p>
-          <p>También corremos: Gonza hizo una Hyrox y Erika, una carrera híbrida.</p>
-        </div>
+      <h2>Tu equipo de <span class="accent">entrenadores</span></h2>
+      <p class="team-lead">Detrás de cada semana de HBrox hay dos entrenadores con miradas que se complementan. Planificamos el programa juntos y te acompañamos en el chat durante todo el proceso.</p>
+      <div class="team">
+        <article class="team-card">
+          <img src="images/hbrox-erika.jpg" alt="Erika Prada empujando un trineo">
+          <div class="team-body">
+            <h3>Erika Prada</h3>
+            <p class="team-role">Entrenadora híbrida</p>
+            <p>Especialista en fuerza, potencia y longevidad. Integra el trabajo de fuerza con el running para que uno potencie al otro.</p>
+            <ul class="feature-list">
+              <li><span class="fi">✓</span> <span>5 años de experiencia como entrenadora</span></li>
+              <li><span class="fi">✓</span> <span>Estudiante de la Licenciatura en Actividad Física</span></li>
+              <li><span class="fi">✓</span> <span>Experiencia propia en carrera híbrida</span></li>
+            </ul>
+          </div>
+        </article>
+        <article class="team-card">
+          <img src="images/hbrox-gonza.jpg" alt="Gonza Gonda con la sandbag al hombro en una competencia de Hyrox">
+          <div class="team-body">
+            <h3>Gonza Gonda</h3>
+            <p class="team-role">Coach de alto rendimiento</p>
+            <p>Especialista en programación avanzada y preparación para competencias, con picos de forma planificados para las fechas clave.</p>
+            <ul class="feature-list">
+              <li><span class="fi">✓</span> <span>5 años de experiencia como entrenador</span></li>
+              <li><span class="fi">✓</span> <span>Formación y capacitación continua</span></li>
+              <li><span class="fi">✓</span> <span>Experiencia propia en Hyrox</span></li>
+            </ul>
+          </div>
+        </article>
       </div>
 
       <h2 class="races-h">Próximas <span class="accent">carreras</span></h2>
