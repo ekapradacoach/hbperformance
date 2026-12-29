@@ -573,6 +573,15 @@ WhatsApp del bot de ventas (`?ref=V123` en el link). Lo carga la landing (o `sta
 (alta en `process-payment`, `confirm-trial` o `trial-admin`, siempre después de crear o reactivar el perfil), el trigger
 `guardar_ref_venta` lo copia a **`sales_refs`** si hay un único perfil de alumno con ese mail; si falla, solo avisa y no frena nada.
 
+referred_by text (nullable, 2026-12-28, `supabase/migrations/20261228_referidos.sql`): quién recomendó HBrox, slug de `ambassadors` o
+`instagram` / `erika` / `gonza` / `otro`. Al usarse el formulario en un alta, el trigger `guardar_referido` lo copia a `referrals`.
+
+### ambassadors / referrals   ← (2026-12-28, `supabase/migrations/20261228_referidos.sql`) referidos de HBrox, etapa 1
+`ambassadors`: display_name · slug (único, link `hbrox.html?ref=slug`) · instagram · active. Solo admin; la página usa `embajadores_activos()`
+(slug y nombre de los activos). `referrals`: athlete_id (único, set null) · program · referred_by · ambassador_id · mp_subscription_id ·
+started_on. Solo lectura del admin; la escribe el trigger, la primera recomendación gana. Cobros: unir por `payments.athlete_id`.
+Si se toca el formulario de HBrox, `process-payment` o `confirm-payment`, correr `supabase/tests/referidos.sim.mjs`.
+
 ### ebook_orders   ← (2026-12-02, `supabase/migrations/20261202_ebook_orders.sql`) ventas del ebook "12 semanas en casa"
 Una fila por formulario de `12-semanas.html` (`ebook-checkout` la crea `pending`, `ebook-webhook` la pasa a `paid` y manda el mail).
 RLS: solo admin lee; las funciones usan la clave de servicio. La vista **📘 Ebook** del admin (`#view-ebook`, 2026-12-09) muestra

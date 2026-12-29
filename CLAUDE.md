@@ -209,6 +209,9 @@ en el muro para revelar las 4 restantes (`.testi-more`), cambiando a "Ver menos"
 - El programa que se ve como **HBrox** es `crossfit` por dentro (slug, `mp_plan_crossfit`, `price_crossfit_ars`). La página es `hbrox.html`; `crossfit.html` solo redirige: no borrarla. No renombrar el slug.
 - Preventa 28/12/2026 al 2/1/2027 al 50%: la calcula `hbrox.html` (bloque `HBROX-PREVENTA`) y Erika cambia el monto en MP. No bajar `price_crossfit_ars`. Pasos: `supabase/checks/hbrox_lanzamiento.md`.
 
+## Referidos de HBrox (2026-12-28, etapa 1)
+- `hbrox.html?ref=slug` = embajador (`ambassadors`, bloque `HB-REFERIDO`); `?ref=V123` = bot de WhatsApp (`HB-REF`). No mezclarlos. Detalle y etapas 2 y 3 en `CONTEXTO.md` (2026-12-28 (e)); prueba: `supabase/tests/referidos.sim.mjs`.
+
 ## Compra reconocida al volver de MP — `confirm-payment` (2026-12-28)
 - `pago-exitoso.html` → `confirm-payment` (Verify JWT OFF) → anota la suscripción en el formulario → `process-payment` da el alta. No depende del mail de la cuenta de MP.
 - Un mail = un programa: comprar otro programa con el mismo mail pasa el perfil al nuevo.

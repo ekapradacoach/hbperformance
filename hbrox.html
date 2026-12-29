@@ -326,6 +326,12 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
   /* Preventa HBrox */
   .presale-tag { display: inline-block; background: var(--accent); color: #0A0A0A; font-weight: 800; font-size: 0.85rem; padding: 5px 12px; border-radius: 999px; margin-bottom: 10px; }
   .pay-presale { display: none; background: rgba(245,168,0,0.08); border: 1px solid rgba(245,168,0,0.4); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; font-size: 0.85rem; line-height: 1.45; }
+  /* ¿Quién te recomendó? */
+  .pay-field select { width: 100%; background: #0F0F0F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23F5A800' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; border: 1px solid #333; border-radius: 8px; padding: 12px 36px 12px 14px; color: var(--text); font-family: var(--font-body); font-size: 1rem; appearance: none; -webkit-appearance: none; cursor: pointer; text-overflow: ellipsis; }
+  .pay-field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245,168,0,0.15); }
+  .pay-field select option { background: #1A1A1A; color: #FFF; }
+  .pay-ref-err { display: none; color: #ff7b7b; font-size: 0.82rem; margin-top: 6px; }
+  .pay-ref-err.show { display: block; }
   @media (max-width: 480px) {
     .pay-modal { padding: 12px; }
     .pay-card { padding: 20px 18px; }
@@ -612,6 +618,17 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
       <label for="payPhone">Teléfono <span class="pay-opt">(opcional)</span></label>
       <input type="tel" id="payPhone" autocomplete="tel">
     </div>
+    <div class="pay-field">
+      <label for="payRef">¿Quién te recomendó HBrox?</label>
+      <select id="payRef" required aria-describedby="payRefErr">
+        <option value="">Elegí una opción</option>
+        <option value="instagram">Instagram de HB Performance</option>
+        <option value="erika">Erika</option>
+        <option value="gonza">Gonza</option>
+        <option value="otro">Otro / no me acuerdo</option>
+      </select>
+      <div class="pay-ref-err" id="payRefErr" role="alert">Elegí una opción para continuar.</div>
+    </div>
     <p class="pay-note">Pagá con la cuenta de Mercado Pago que quieras y, <b>al terminar, volvé a esta página</b> para activar tu acceso. Te llega por mail (revisá spam). Si ya sos alumno, con el mismo mail se reemplaza tu programa actual.</p>
     <!-- Confirmar el mail antes de pagar: un mail con una letra de menos deja a la persona sin acceso -->
     <div class="pay-confirm" id="payConfirm" role="alert">
@@ -694,6 +711,49 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     return res;
   }
   /* /HB-REF-INSERT */
+
+  // ---- Referidos (2026-12-28): "¿Quién te recomendó HBrox?" ----
+  // El link de un embajador es ?ref=slug y se recuerda 30 días. ?ref=V123 es el código del bot de WhatsApp (HB-REF): no se mezclan.
+  /* HB-REFERIDO */
+  function hbIsSlug(v) { return typeof v === 'string' && v.length >= 2 && v.length <= 40 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v) && !/^v\d{3,8}$/.test(v); }
+  function hbLinkSlug(search) {
+    try { var v = String(new URLSearchParams(search).get('ref') || '').trim().toLowerCase(); return hbIsSlug(v) ? v : null; } catch (e) { return null; }
+  }
+  function hbStoreAmb(store, slug, now) { try { store.setItem('hb_amb', JSON.stringify({ slug: slug, until: now + 30 * 864e5 })); } catch (e) {} }
+  function hbStoredAmb(store, now) {
+    try {
+      var s = JSON.parse(store.getItem('hb_amb') || 'null');
+      if (s && s.until > now && hbIsSlug(s.slug)) return s.slug;
+      store.removeItem('hb_amb');
+    } catch (e) {}
+    return null;
+  }
+  // Guarda el formulario con quién lo recomendó. Si la base no acepta ese dato, lo guarda sin él: nunca frena un pago.
+  async function hbSavePending(sb, row, HB_UTM, HB_REF, referredBy) {
+    if (referredBy) row.referred_by = referredBy;
+    var res = await hbInsertPending(sb, row, HB_UTM, HB_REF);
+    if (res.error && referredBy) { delete row.referred_by; res = await hbInsertPending(sb, row, HB_UTM, HB_REF); }
+    return res;
+  }
+  /* /HB-REFERIDO */
+  (async function () {
+    var sel = document.getElementById('payRef'), store = null;
+    try { store = window.localStorage; } catch (e) {}
+    function has(v) { return Array.prototype.some.call(sel.options, function (o) { return o.value === v; }); }
+    sel.addEventListener('change', function () { document.getElementById('payRefErr').classList.remove('show'); });
+    var link = hbLinkSlug(location.search), loaded = false;
+    try {
+      var res = await sb.rpc('embajadores_activos');
+      if (!res.error && Array.isArray(res.data)) {
+        loaded = true;
+        res.data.forEach(function (a) { if (hbIsSlug(a.slug) && !has(a.slug)) sel.add(new Option(a.nombre, a.slug)); });
+      }
+    } catch (e) { /* sin la lista quedan las opciones fijas */ }
+    // Un link con un nombre que no existe no pisa el que ya estaba guardado
+    if (link && (has(link) || !loaded)) hbStoreAmb(store, link, Date.now());
+    var want = link && has(link) ? link : hbStoredAmb(store, Date.now());
+    if (want && has(want) && !sel.value) sel.value = want;
+  })();
   hbTrack('ViewContent', { content_name: 'HBrox', content_ids: [PAY_PROGRAM], content_type: 'product' });
 
   // ---- Preventa HBrox: 28/12/2026 00:00 al 2/1/2027 23:59 (hora AR), 50% off el primer mes ----
@@ -776,7 +836,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     document.querySelector('.pay-card').classList.add('confirming');
     payModal.scrollTop = 0;
   }
-  function payErr(msg) { var e = document.getElementById('payError'); e.textContent = msg; e.classList.add('show'); }
+  function payErr(msg) { var e = document.getElementById('payError'); e.textContent = msg; e.classList.add('show'); payModal.scrollTop = 0; }
 
   // El botón "Suscribirme (ARS)" ya NO va directo a MP: abre el modal
   var btnMp = document.getElementById('btn-mp');
@@ -855,6 +915,8 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     var phone = document.getElementById('payPhone').value.trim();
     if (!name) { payErr('Ingresá tu nombre completo.'); return; }
     if (!hbValidEmail(email)) { payErr('Ese mail tiene un error. Fijate que no tenga comas, acentos ni puntos de más.'); return; }
+    var refSel = document.getElementById('payRef');
+    if (!refSel.value) { document.getElementById('payRefErr').classList.add('show'); refSel.focus(); return; }
     if (checkEmailTypo(email)) return; // sugerencia de typo pendiente: corregir o confirmar antes de pagar
     if (email !== emailConfirmed) { askPayConfirm(email); return; } // la persona lee y confirma su mail
     var btn = document.getElementById('payContinue');
@@ -862,7 +924,7 @@ src="https://www.facebook.com/tr?id=1008115118926012&ev=PageView&noscript=1"
     try {
       var row = { full_name: name, email: email, phone: phone || null, program: PAY_PROGRAM };
       try { if (crypto.randomUUID) row.id = crypto.randomUUID(); } catch (e) { /* sin id: al volver se pide el mail */ }
-      var res = await hbInsertPending(sb, row, HB_UTM, HB_REF);
+      var res = await hbSavePending(sb, row, HB_UTM, HB_REF, refSel.value);
       if (res.error) { btn.disabled = false; btn.textContent = 'Continuar al pago →'; payErr('No se pudo continuar: ' + res.error.message); return; }
       hbTrack('Lead', { content_name: 'HBrox', content_ids: [PAY_PROGRAM] });
 

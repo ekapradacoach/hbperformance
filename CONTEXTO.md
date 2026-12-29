@@ -1137,7 +1137,7 @@ No toca la semana de prueba ni el portal. Solo la etapa 0a toca `process-payment
 - **Días (pedido de Erika, 2026-12-28):** "5 días + 1 opcional por semana" en la página, la pregunta frecuente y la card del inicio. La segunda sesión opcional sigue igual.
 - **Queda igual que antes:** quien paga y no vuelve a la página depende del mail de MP o de ser el único formulario de los últimos 15 minutos.
 
-### 2026-12-28 (c) — Planificación en borrador hasta publicar (admin publicado, ⏳ falta correr el SQL)
+### 2026-12-28 (c) — Planificación en borrador hasta publicar (✅ admin publicado y SQL corrido por Erika, 2026-12-29)
 - **Pedido de Erika:** planificar sin que los alumnos lo vean a medida que se carga, con "Publicar sesión" y "Publicar semana".
 - **SQL `20261228_planificacion_borrador.sql` (+ rollback):** `planning_days.published` (default true: todo lo cargado sigue visible) y 3 policies RESTRICTIVE de SELECT (días, bloques, ejercicios): un borrador solo lo ve el admin. El portal no se toca.
 - **Admin:** los días nuevos nacen con `published = false` (también al pegar un día o una semana). Vista día: barra de estado con "Publicar sesión" / "Pasar a borrador". Vista mes: borradores con borde punteado, botón "Publicar semana del … al …" debajo de la semana y opciones en los menús ⋮. Un día sin bloques no se publica. Editar un día publicado se ve al momento. Si falta el SQL, todo sigue como antes; si falla la conexión, no crea el día.
@@ -1148,6 +1148,22 @@ No toca la semana de prueba ni el portal. Solo la etapa 0a toca `process-payment
 - **Problema (visto por Erika):** el formulario era más alto que la pantalla y no se podía deslizar: no se llegaba a "Continuar al pago".
 - **Arreglo en las 3 landings y `prueba.html`:** el fondo del modal desliza (`overflow-y: auto`) y el cuadro se centra con `margin: auto`. ⚠️ No volver a `align-items: center`: corta lo que no entra. Textos más cortos (una sola nota) y menos espacio en ≤480px.
 - Probado en 360×560, 390×700 y 360×420 (teclado abierto) emulados, no en un teléfono real.
+
+### 2026-12-28 (e) — Referidos de HBrox, etapa 1 (✅ SQL corrido y publicado 2026-12-29; falta verlo con una compra real y cargar embajadores)
+- **Pedido de Erika:** saber quién recomendó a cada persona, sin descuentos. Más adelante, comisión a embajadores: **15% de lo cobrado neto de MP, los primeros 6 meses de cada persona**.
+- **Formulario de `hbrox.html`:** campo obligatorio "¿Quién te recomendó HBrox?": 4 opciones fijas (`instagram`, `erika`, `gonza`, `otro`) y los embajadores activos. `?ref=slug` se recuerda 30 días (`localStorage.hb_amb`) y preselecciona; la persona puede cambiarlo. También sirve con las opciones fijas (`?ref=erika`).
+- **Convive con el bot de WhatsApp:** `?ref=V123` sigue siendo su código (`sales_ref`). Un slug no puede tener ese formato.
+- **SQL `20261228_referidos.sql` (+ rollback):** `ambassadors`, `pending_subscriptions.referred_by`, `referrals` (una fila por alumno) y un trigger que copia el dato cuando `process-payment` borra el formulario usado. Se une a los cobros por `payments.athlete_id`. **Ninguna Edge Function se tocó.**
+- **Criterios:** cuenta la primera recomendación de cada persona (si se va y vuelve, no cambia). Con varios formularios vale el unido a la compra; si no, el último. Si algo falla, la venta sigue sin el dato.
+- **No cubre:** altas manuales, semana de prueba y quienes compraron antes de publicar esto.
+- De paso, en `hbrox.html` los errores del formulario suben la vista para que se vean en el celular.
+- **Pruebas:** `referidos.sim.mjs` 48/48 (process-payment y confirm-payment reales sobre PGlite, MP simulado), landing-ref 69/69, y la página en el navegador con respuestas simuladas. Sin probar contra la base ni MP reales. Pasos en `supabase/checks/referidos_etapa1.md`.
+
+**Plan de las etapas siguientes (sin construir)**
+- **Etapa 2 — portal del embajador:** rol `embajador` con login y un portal donde vea su link, sus referidos (solo nombre + inicial del apellido), estado activo o cancelado, meses pagados, comisión del mes y acumulada. Requiere vincular `ambassadors` con su usuario y una función en la base que devuelva solo esos datos: el embajador nunca lee `profiles`, `payments` ni `referrals` directo. Revisar que las reglas que hoy distinguen admin / athlete no le abran nada al rol nuevo.
+- **Etapa 3 — vista de admin:** lo que se le debe a cada embajador por mes y botón "marcar como pagado". Guardar el monto al marcarlo, para que un cambio posterior no altere lo ya pagado. Sumar alta y edición de embajadores y corrección de un referido.
+- **A definir con Erika antes de la etapa 2:** si los 6 meses son 6 cobros o 6 meses desde el alta; qué pasa con pagos devueltos; si una persona que ya había sido alumna cuenta; si un embajador puede recomendarse a sí mismo; altas manuales y semana de prueba.
+- **Cuidado:** al eliminar un alumno, sus cobros quedan sin alumno y no se suman a la comisión (usar "Dar de baja"). Los cobros sin `net_amount` hay que completarlos a mano.
 
 ## Mantenimiento / pendientes
 Lo que no bloquea la Fase 2 ni arriesga a los alumnos actuales. Una línea y su prioridad.
